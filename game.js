@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id), screens=['loading','menu','roommenu','lobby','levelscreen','help','pausemenu','end'];
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));}
 let scene,camera,renderer,clock,player,monster,keyMeshes=[],keyLights=[],exitDoor,flash;
@@ -9,8 +10,21 @@ const move={x:0,y:0},pressed={};let yaw=0,pitch=0,flashOn=true,damageClock=0;
 const isMobile=matchMedia('(pointer:coarse)').matches;
 let net=null,roomId=null,roomHost=false,ready=false,myId=null,players={},lastSend=0,reviveStart=0,reviveLastSend=0,revivingId=null;
 const remoteMeshes=new Map();
+const gltfLoader=new GLTFLoader();
+let playerModelTemplate=null, schoolModel=null;
 const SERVER_URL=(()=>{const q=new URLSearchParams(location.search).get('server');if(q)return q;return location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ws://localhost:2567':`wss://${location.host}`;})();
 function mat(color,rough=.9,emissive=0){return new THREE.MeshStandardMaterial({color,roughness:rough,emissive:emissive?color:0,emissiveIntensity:emissive});}
+function loadGLB(url,onLoad,label){
+ gltfLoader.load(url,gltf=>{try{onLoad(gltf.scene);}catch(err){console.warn(label+' model setup failed',err);}},undefined,err=>console.warn(label+' model failed to load',err));
+}
+function refreshRemoteModel(g){
+ const tag=g.children.find(c=>c.isSprite);
+ for(const child of [...g.children]){if(child!==tag)g.remove(child);}
+ const model=playerModelTemplate.clone(true);
+ model.scale.setScalar(.98);model.position.y=.95;model.rotation.y=Math.PI;
+ g.add(model);g.userData={limbs:[],legs:[],model};
+}
+
 // Small procedural surface maps add worn paint, tile seams and grime without large downloads.
 function surfaceTexture(base,kind='wall'){
  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
@@ -31,6 +45,18 @@ function makeWorld(){
  camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,27);
  renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.2:1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
  clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0x8da9d0,0x100c13,.72));
+ // The full school exterior is shown behind the main menu; gameplay remains inside the corridor.
+ const schoolGround=new THREE.Mesh(new THREE.PlaneGeometry(58,58),new THREE.MeshStandardMaterial({color:0x17221e,roughness:1}));
+ schoolGround.rotation.x=-Math.PI/2;schoolGround.position.set(30,-.04,0);scene.add(schoolGround);
+ loadGLB('assets/school.glb',model=>{
+  schoolModel=model;schoolModel.scale.setScalar(14);schoolModel.position.set(30,6.06,0);scene.add(schoolModel);
+  if(!running){camera.position.set(30,7.5,28);camera.lookAt(30,4.5,0);}
+ },'School');
+ loadGLB('assets/player.glb',model=>{
+  playerModelTemplate=model;
+  for(const g of remoteMeshes.values())refreshRemoteModel(g);
+ },'Player');
+
  const moon=new THREE.DirectionalLight(0x7795c6,1.35);moon.position.set(-9,15,12);moon.castShadow=true;moon.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024);moon.shadow.camera.left=-18;moon.shadow.camera.right=18;moon.shadow.camera.top=18;moon.shadow.camera.bottom=-55;scene.add(moon);
  flash=new THREE.SpotLight(0xffe6c1,82,25,Math.PI/7,.48,1.15);flash.position.set(0,1.5,0);flash.target.position.set(0,1.3,-5);camera.add(flash);camera.add(flash.target);scene.add(camera);
  const viewArms=new THREE.Group(),sleeveMat=new THREE.MeshStandardMaterial({color:0x263748,roughness:.92}),handMat=new THREE.MeshStandardMaterial({color:0xb99a83,roughness:.9});for(const side of [-1,1]){const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,7),sleeveMat);sleeve.position.set(side*.34,-.43,-.68);sleeve.rotation.z=side*.34;sleeve.rotation.x=-.18;viewArms.add(sleeve);const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),handMat);hand.position.set(side*.43,-.69,-.9);viewArms.add(hand);}camera.add(viewArms);
@@ -84,24 +110,27 @@ function makeWorld(){
  const eyeMat=new THREE.MeshBasicMaterial({color:0xff1826});for(let x of [-.145,.145]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),eyeMat);eye.position.set(x,2.57,.62);monster.add(eye);const glow=new THREE.PointLight(0xff1020,.45,2);glow.position.set(x,2.57,.72);monster.add(glow);}
  const limbs=[];for(let side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,1.28,5,8),robeMat);arm.position.set(side*.63,1.45,-.03);arm.rotation.z=side*.12;monster.add(arm);limbs.push(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),boneMat);hand.position.set(side*.72,.72,-.08);monster.add(hand);for(let k=0;k<3;k++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.055,.42,6),boneMat);claw.position.set(side*(.62+k*.1),.43,-.12);claw.rotation.x=Math.PI;claw.rotation.z=side*.18;monster.add(claw);}}
  for(let i=0;i<5;i++){const rag=new THREE.Mesh(new THREE.ConeGeometry(.18+Math.random()*.12,.8+Math.random()*.6,5),i%2?robeMat:edgeMat);rag.position.set((i-2)*.22,.35,-.02);rag.rotation.z=(i-2)*.16;monster.add(rag);}
- const aura=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10),new THREE.MeshBasicMaterial({color:0x56101d,transparent:true,opacity:.09,side:THREE.BackSide}));aura.position.y=1.55;monster.add(aura);monster.userData={limbs,aura,torso,hood,chestRibs};monster.position.set(5,0,-31);scene.add(monster);
+ const aura=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10),new THREE.MeshBasicMaterial({color:0x56101d,transparent:true,opacity:.09,side:THREE.BackSide}));aura.position.y=1.55;monster.add(aura);monster.userData={limbs,aura,torso,hood,chestRibs,modelRoot:null};monster.position.set(5,0,-31);scene.add(monster);
+ loadGLB('assets/monster.glb',model=>{while(monster.children.length)monster.remove(monster.children[0]);model.scale.setScalar(1.55);model.position.y=1.47;model.rotation.y=Math.PI;monster.add(model);monster.userData={limbs:[],aura:null,torso:null,hood:null,chestRibs:[],modelRoot:model};},'Monster');
  player={pos:camera.position,vel:new THREE.Vector3()};window.addEventListener('resize',resize);
 }
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 function send(type,data={}){if(net&&net.readyState===WebSocket.OPEN)net.send(JSON.stringify({type,...data}));}
 function connectServer(){return new Promise((resolve,reject)=>{try{net=new WebSocket(SERVER_URL);}catch(e){reject(e);return;}const timer=setTimeout(()=>reject(new Error('Server connection timed out. Check the server URL.')),7000);net.onopen=()=>{clearTimeout(timer);$('networkStatus').textContent='Connected to multiplayer server.';resolve();};net.onerror=()=>{$('networkStatus').textContent='Could not connect. Deploy the multiplayer server first.';};net.onclose=()=>{$('networkStatus').textContent='Disconnected from server.';};net.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleMessage(m);};});}
 function makeRemote(id){
- const g=new THREE.Group();const hue=(Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)*37)%360;
- const suit=new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${hue},48%,36%)`),roughness:.86});const dark=new THREE.MeshStandardMaterial({color:0x111820,roughness:.92});const skin=new THREE.MeshStandardMaterial({color:0xb9a08c,roughness:.9});
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.72,5,9),suit);torso.position.y=1.02;g.add(torso);
- const collar=new THREE.Mesh(new THREE.TorusGeometry(.2,.065,6,12),dark);collar.position.y=1.42;collar.rotation.x=Math.PI/2;g.add(collar);
- const strap=new THREE.Mesh(new THREE.BoxGeometry(.09,.82,.06),dark);strap.position.set(.13,1.03,-.17);strap.rotation.z=-.22;g.add(strap);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.235,14,12),skin);head.position.y=1.72;g.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),dark);hair.position.set(0,1.83,.025);hair.scale.set(1,.55,1);g.add(hair);
- const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.5,.2),dark);backpack.position.set(0,1.08,.29);g.add(backpack);
- const limbs=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.48,4,7),suit);arm.position.set(side*.37,1.03,0);arm.rotation.z=side*.12;g.add(arm);limbs.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,7),dark);leg.position.set(side*.15,.39,0);g.add(leg);legs.push(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.34),dark);shoe.position.set(side*.15,.1,-.06);g.add(shoe);}
+ const g=new THREE.Group();
+ if(playerModelTemplate){const model=playerModelTemplate.clone(true);model.scale.setScalar(.98);model.position.y=.95;model.rotation.y=Math.PI;g.add(model);}
+ else{
+  const hue=(Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)*37)%360;
+  const suit=new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${hue},48%,36%)`),roughness:.86}),dark=new THREE.MeshStandardMaterial({color:0x111820,roughness:.92}),skin=new THREE.MeshStandardMaterial({color:0xb9a08c,roughness:.9});
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.72,5,9),suit);torso.position.y=1.02;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.235,14,12),skin);head.position.y=1.72;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),dark);hair.position.set(0,1.83,.025);hair.scale.set(1,.55,1);g.add(hair);
+  const limbs=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.48,4,7),suit);arm.position.set(side*.37,1.03,0);g.add(arm);limbs.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,7),dark);leg.position.set(side*.15,.39,0);g.add(leg);legs.push(leg);}
+  g.userData={limbs,legs};
+ }
  const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='rgba(3,9,18,.88)';ctx.fillRect(3,3,250,58);ctx.strokeStyle='#a9c7df';ctx.lineWidth=3;ctx.strokeRect(3,3,250,58);ctx.fillStyle='#fff';ctx.font='bold 25px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PLAYER '+id.slice(0,4).toUpperCase(),128,33);
- const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));tag.position.y=2.25;tag.scale.set(1.55,.39,1);g.add(tag);g.userData={limbs,legs};scene.add(g);remoteMeshes.set(id,g);return g;
+ const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));tag.position.y=2.25;tag.scale.set(1.55,.39,1);g.add(tag);scene.add(g);remoteMeshes.set(id,g);return g;
 }
 function syncRemote(){for(const [id,p] of Object.entries(players)){if(id===myId)continue;let g=remoteMeshes.get(id)||makeRemote(id);g.visible=!p.down;g.position.set(p.x||0,0,p.z||0);g.rotation.y=Number(p.yaw)||0;}for(const [id,g] of remoteMeshes){if(!players[id]||id===myId){scene.remove(g);remoteMeshes.delete(id);}}}
 function handleMessage(m){
@@ -139,7 +168,7 @@ function update(dt){
  if(!roomId&&dist<1.65){damageClock+=dt;if(damageClock>.75){health=Math.max(0,health-9);$('health').textContent=health;damageClock=0;say('The monster caught you! Run!');if(health===0)finish(false);}}else damageClock=0;
  if(!roomId&&keyCount===3&&camera.position.z<-36&&Math.abs(camera.position.x)<2.4)finish(true);
  if(roomId){const now=performance.now();if(now-lastSend>70){lastSend=now;send('move',{x:camera.position.x,z:camera.position.z,yaw});}}
- if(monster){const t=performance.now()*.001;monster.userData.torso.rotation.z=Math.sin(t*3.1)*.035;monster.userData.hood.rotation.y=Math.sin(t*1.7)*.08;monster.userData.limbs.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.12+Math.sin(t*3.4+i)*.12);a.rotation.x=Math.sin(t*2.2+i)*.09;});monster.userData.aura.scale.setScalar(1.02+Math.sin(t*2.4)*.07);monster.userData.chestRibs.forEach((r,i)=>{r.material.emissive.setHex(0x16040a);r.material.emissiveIntensity=.1+Math.max(0,Math.sin(t*2.1+i*.3))*.12;});}
+ if(monster){const t=performance.now()*.001;if(monster.userData.modelRoot){monster.userData.modelRoot.position.y=1.47+Math.sin(t*2.2)*.035;monster.userData.modelRoot.rotation.z=Math.sin(t*2.8)*.025;}else{if(monster.userData.torso)monster.userData.torso.rotation.z=Math.sin(t*3.1)*.035;if(monster.userData.hood)monster.userData.hood.rotation.y=Math.sin(t*1.7)*.08;monster.userData.limbs.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.12+Math.sin(t*3.4+i)*.12);a.rotation.x=Math.sin(t*2.2+i)*.09;});if(monster.userData.aura)monster.userData.aura.scale.setScalar(1.02+Math.sin(t*2.4)*.07);monster.userData.chestRibs.forEach((r,i)=>{r.material.emissive.setHex(0x16040a);r.material.emissiveIntensity=.1+Math.max(0,Math.sin(t*2.1+i*.3))*.12;});}}
  for(const g of remoteMeshes.values()){const t=performance.now()*.006;g.userData.limbs.forEach((a,i)=>{a.rotation.x=Math.sin(t+i*Math.PI)*.18;});g.userData.legs.forEach((a,i)=>{a.rotation.x=Math.sin(t+i*Math.PI)*.16;});}
  renderer.render(scene,camera);
 }
