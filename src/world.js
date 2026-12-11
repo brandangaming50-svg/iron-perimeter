@@ -87,6 +87,14 @@ export function buildBase(app) {
     barrier.render.castShadows=false;
     put('box',[x,.57,z-.19],[.18,.75,.025],roadEdge,extra,detail);
   }
+  const lampPole = mat(.12,.15,.16);
+  const lampGlow = mat(1,.72,.32,true);
+  for (const [x,z] of [[-11,-30],[11,-30],[-11,30],[11,30]]) {
+    put('cylinder',[x,2.4,z],[.12,4.8,.12],lampPole,extra,detail);
+    put('box',[x,4.85,z],[.8,.12,.8],lampGlow,extra,detail);
+    put('box',[x,4.65,z],[.5,.18,.5],lampGlow,extra,detail);
+  }
+
   const sky = mat(0,0,0);
   sky.emissive = new pc.Color(1,1,1);
   sky.emissiveMap = texture(app, 512, (g,s) => {
@@ -110,6 +118,9 @@ export function buildBase(app) {
   const setQuality = q => {
     Object.assign(sun.light, { castShadows:q.shadows, shadowResolution:q.res, shadowDistance:q.dist });
     detail.enabled = q.detail;
+    if (q.ambient) app.scene.ambientLight = new pc.Color(...q.ambient);
+    if (q.fogStart !== undefined) app.scene.fog.start = q.fogStart;
+    if (q.fogEnd !== undefined) app.scene.fog.end = q.fogEnd;
   };
   return { boxes:BOXES, targets, sun, setQuality };
 }

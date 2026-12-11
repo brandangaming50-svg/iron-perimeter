@@ -5,7 +5,9 @@ const FX = {
   step:[100,45,0.09,0.20,'triangle'],
   jump:[150,340,0.13,0.25,'sine'],
   land:[120,35,0.20,0.40,'triangle'],
-  reload:[850,250,0.18,0.22,'square'],
+  'reload-start':[520,180,0.22,0.28,'square'],
+  'reload-mag':[180,760,0.10,0.24,'square'],
+  'reload-bolt':[950,220,0.13,0.25,'sawtooth'],
   death:[260,35,0.75,0.40,'sawtooth'],
   spawn:[250,850,0.35,0.25,'sine'],
   click:[700,450,0.045,0.16,'square'],
@@ -52,8 +54,8 @@ export const sound = {
     osc.stop(t+time);
 
     // Short noise layer for weapon shots and explosions
-    if (name.startsWith('fire-') || name === 'explosion' || name === 'impact') {
-      const duration = name === 'explosion' ? 0.45 : 0.075;
+    if (name.startsWith('fire-') || name.startsWith('reload-') || name === 'explosion' || name === 'impact') {
+      const duration = name === 'explosion' ? 0.45 : name.startsWith('reload-') ? 0.055 : 0.075;
       const length = Math.max(1,Math.floor(ctx.sampleRate*duration));
       const buffer = ctx.createBuffer(1,length,ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -65,7 +67,7 @@ export const sound = {
       const ng = ctx.createGain();
       noise.buffer = buffer;
       filter.type = 'lowpass';
-      filter.frequency.value = name === 'explosion' ? 500 : 1800;
+      filter.frequency.value = name === 'explosion' ? 500 : name.startsWith('reload-') ? 2600 : 1800;
       ng.gain.setValueAtTime(loud*volume*0.65,t);
       ng.gain.exponentialRampToValueAtTime(0.001,t+duration);
       noise.connect(filter).connect(ng).connect(ctx.destination);

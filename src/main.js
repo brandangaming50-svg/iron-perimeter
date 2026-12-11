@@ -86,7 +86,8 @@ app.on('update', dt => {
     if (player.grounded && !wasGrounded) sound.play('land');
     sound.motion(dt, player.grounded && (x || y) ? speed : 0);
     $('info').textContent = weapons.update(dt, input, player);
-    camera.camera.fov = input.aim ? 40 : 70;
+    camera.camera.fov = input.aim ? 24 : 70;
+    $('scopeview').hidden = !input.aim;
   }
   camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
   camera.setEulerAngles(player.pitch, player.yaw, 0);

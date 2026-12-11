@@ -34,7 +34,7 @@ export function createWeapons(app, camera, world, hooks = {}) {
   // V2 IMPACT AND RECOIL UPGRADE
   const flashGlow = shape(camera, 'sphere', [0.25,-0.2,-1.05], [0.2,0.2,0.2], flashMat);
   flashGlow.enabled = false;
-  let index = 0, wait = 0, reloading = 0, held = false, kick = 0, audio, impactWait = 0;
+  let index = 0, wait = 0, reloading = 0, reloadStage = 0, held = false, kick = 0, audio, impactWait = 0;
   function bang(w) {
     audio ||= new AudioContext();
     const n = audio.sampleRate * 0.12, buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
@@ -63,16 +63,26 @@ export function createWeapons(app, camera, world, hooks = {}) {
   }
   return {
     index: () => index,
-    reset() { reloading = 0; WEAPONS.forEach((w, i) => Object.assign(ammo[i], { mag:w.mag, reserve:w.reserve })); },
+    reset() { reloading = 0; reloadStage = 0; WEAPONS.forEach((w, i) => Object.assign(ammo[i], { mag:w.mag, reserve:w.reserve })); },
     update(dt, input, player) {
       let w = WEAPONS[index], a = ammo[index];
       wait -= dt; impactWait = Math.max(0, impactWait-dt); kick = Math.max(0, kick - dt*0.8);
-      if (input.swap) { index = (index+1) % WEAPONS.length; w = WEAPONS[index]; a = ammo[index]; reloading = 0; wait = 0.3; sound.play('switch'); input.swap = false; }
-      if ((input.reload || (input.fire && !a.mag)) && !reloading && a.mag < w.mag && a.reserve) { reloading = w.reload; hooks.reload?.(index); sound.play('reload'); }
+      if (input.swap) { index = (index+1) % WEAPONS.length; w = WEAPONS[index]; a = ammo[index]; reloading = 0; reloadStage = 0; wait = 0.3; sound.play('switch'); input.swap = false; }
+      if ((input.reload || (input.fire && !a.mag)) && !reloading && a.mag < w.mag && a.reserve) {
+        reloading = w.reload; reloadStage = 0;
+        hooks.reload?.(index); sound.play('reload-start');
+      }
       input.reload = false;
       if (reloading) {
         reloading = Math.max(0, reloading - dt);
-        if (!reloading) { const n = Math.min(w.mag - a.mag, a.reserve); a.mag += n; a.reserve -= n; }
+        if (reloadStage === 0 && reloading <= w.reload * 0.52) {
+          reloadStage = 1; sound.play('reload-mag');
+        }
+        if (!reloading) {
+          const n = Math.min(w.mag - a.mag, a.reserve);
+          a.mag += n; a.reserve -= n;
+          reloadStage = 0; sound.play('reload-bolt');
+        }
       }
       if (input.fire && (w.auto || !held) && wait <= 0 && !reloading && a.mag) {
         a.mag--; wait = w.delay; kick = Math.min(0.22, 0.06 + w.recoil*0.025); sound.play(w.sound || 'fire-rifle');

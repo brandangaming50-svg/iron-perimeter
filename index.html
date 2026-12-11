@@ -9,8 +9,8 @@ addEventListener('unhandledrejection', e => fail(String(e.reason)));
 setTimeout(() => fail('Still not started after 20 seconds. Check that npm run dev is running in android-fps-arena.'), 20000);
 </script>
 <canvas id="game"></canvas>
-<div id="hud" hidden><div id="cross">+</div><div id="info"></div><div id="stick"><i></i></div>
-<button id="fire">Fire</button><button id="aim">Aim</button><button id="jump">Jump</button>
+<div id="hud" hidden><div id="scopeview" hidden aria-hidden="true"></div><div id="cross">+</div><div id="info"></div><div id="stick"><i></i></div>
+<button id="fire">Fire</button><button id="aim">Scope</button><button id="jump">Jump</button>
 <button id="sprint">Sprint</button><button id="crouch">Crouch</button><button id="reload">Reload</button><button id="swap">Swap</button></div>
 <div id="menu"><h1>Iron Perimeter</h1><p>Military Base practice range</p>
 <label>Look sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
