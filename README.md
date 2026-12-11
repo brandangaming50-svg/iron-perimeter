@@ -1,4 +1,4 @@
-# LAST NIGHT AT SCHOOL — Build 3
+# LAST NIGHT AT SCHOOL — Build 4
 
 This is a development/test build, not a finished commercial game.
 
@@ -6,8 +6,9 @@ This is a development/test build, not a finished commercial game.
 - Three.js first-person school corridor prototype.
 - Mobile joystick, touch-look, flashlight, solo monster chase.
 - WebSocket room creation/joining (six-character code, max four players).
-- Basic remote teammate avatars and shared key state.
-- Server-side monster movement, health/down state, and a server-timed revive check.
+- Improved remote teammate avatars with player labels and facing direction.
+- Shared key state and server-synchronized monster position.
+- Server-side monster movement with paced damage, health/down state, and interruption-aware 5-second revive validation.
 
 ## Run locally
 1. Install Node.js 18 or newer.
@@ -23,6 +24,11 @@ The host must support WebSocket connections. A static website host alone cannot 
 ## Current limitations
 - Only School Corridor is playable; levels 2–5 are placeholders.
 - Security guard AI, full objective/puzzle progression, proper animation, matchmaking, anti-cheat, robust reconnects, and production-grade server validation are not complete.
-- The server's revive timer is a basic first implementation; it does not yet cancel perfectly on every interruption scenario.
-- This build has not been tested against a deployed live server or on two physical phones in this environment.
+- The revive flow now cancels when the helper stops sending progress, moves away, or the target changes; it remains a prototype and needs live multiplayer testing.
+- This package has not been independently tested here against your deployed server; please test with two physical phones after deployment.
 - No APK is included. An Android APK requires a separate packaging/build pipeline.
+
+## Build 4 notes
+- Existing room-code flow and hosting URL format are retained.
+- The server now includes player facing direction in state updates, improved teammate identification, a paced monster damage cooldown, and stricter revive interruption checks.
+- Only School Corridor remains playable. Levels 2–5, guard AI, full puzzle progression, reconnect handling, and production anti-cheat are still not included.
