@@ -1,0 +1,10 @@
+import assert from 'node:assert';
+import { move, rayBox } from '../src/physics.js';
+const wall = { min:[-2,0,-3], max:[2,3,-2] };
+const p = [0,0,0];
+for (let i = 0; i < 100; i++) move(p, [0,-0.01,-0.1], 1.8, [wall]);
+assert(Math.abs(p[2] - -1.65) < 1e-9, 'wall stops player');
+assert.equal(p[1], 0);
+assert.equal(rayBox([0,1,0], [0,0,-1], wall), 2);
+assert.equal(rayBox([0,1,0], [0,0,1], wall), Infinity);
+console.log('Physics tests passed');

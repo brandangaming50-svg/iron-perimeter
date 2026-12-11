@@ -1,0 +1,16 @@
+import assert from 'node:assert';
+import { setupPause } from '../src/pause.js';
+const els = {}, on = {}; let forwards = 0, reloads = 0, locked;
+const $ = id => els[id] ||= { hidden:id === 'pause', value:'Low' };
+globalThis.document = { getElementById:$, documentElement:{}, addEventListener(){} };
+globalThis.addEventListener = (n, f) => on[n] = f;
+globalThis.history = { state:null, pushState(s) { this.state = s; }, back(){}, forward() { forwards++; } };
+globalThis.sessionStorage = { getItem:() => null, setItem(){} };
+globalThis.location = { reload:() => reloads++ };
+const player = {}, p = setupPause({ input:{ lock:v => locked = v }, player, applyQuality(){} });
+p.arm(); on.popstate({ state:null });
+assert(player.paused && locked && !$('pause').hidden && forwards === 1, 'Back opens pause');
+on.popstate({ state:null }); assert(player.paused, 'second Back keeps pause');
+$('resume').onclick(); assert(!player.paused && !locked && $('pause').hidden);
+await Promise.all([p.leave(), p.leave()]); assert.equal(reloads, 1, 'leaves once');
+console.log('Pause menu tests passed');

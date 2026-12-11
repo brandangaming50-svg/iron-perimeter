@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import { createGame } from '../server/game.js';
+const g = createGame(() => {});
+g.join('a','A',0); g.join('b','B',0); g.ready('a',0);
+assert(!g.playing); g.ready('b',0); assert(g.playing);
+const a = g.players.get('a'), b = g.players.get('b');
+a.p = [0,0,30]; b.p = [0,0,25];
+const shot = { w:2, dir:[0,-0.05,-1], aim:true };
+g.shoot('a', shot, 1); g.shoot('a', shot, 1.1);
+assert.equal(b.hp, 0); assert.equal(a.kills, 1); assert.equal(b.deaths, 1); assert.equal(a.ammo[2].mag, 4);
+g.tick(5); assert.equal(b.hp, 100);
+const before = [...a.p];
+g.move('a', { p:[30,0,-30], yaw:0, life:a.life }, 5);
+assert.deepEqual(a.p, before, 'teleport rejected');
+console.log('Game rule tests passed');
