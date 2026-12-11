@@ -2,6 +2,8 @@ const http=require('http');
 const WebSocket=require('ws');
 const server=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/plain'});res.end('Last Night at School multiplayer server is running.');});
 const wss=new WebSocket.Server({server}),rooms=new Map(),CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const KEY_SPOTS=[[0,18],[0,-3],[0,-24]],PARTITION_Z=[15,3,-9,-21,-33];
+function canMove(x,z){if(x < -8.25 || x > 8.25 || z < -39 || z > 29)return false;for(const wallZ of PARTITION_Z){if(Math.abs(z-wallZ)<.42 && Math.abs(x)>1.68)return false;}return true;}
 function code(){let s='';for(let i=0;i<6;i++)s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];return s;}
 function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));}
 function list(r){return [...r.players.values()].map(p=>({id:p.id,ready:p.ready,down:p.down,x:p.x,z:p.z,yaw:p.yaw||0,health:p.health}));}
@@ -24,8 +26,8 @@ wss.on('connection',ws=>{ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch
  if(m.type==='create-room')return makeRoom(ws);if(m.type==='join-room')return joinRoom(ws,String(m.code||'').toUpperCase());if(!r||!p)return;
  if(m.type==='ready'){p.ready=!!m.ready;lobby(r);}
  if(m.type==='start'){if(r.host!==p.id)return send(ws,{type:'error',message:'Only the host can start.'});if(r.players.size<2)return send(ws,{type:'error',message:'At least 2 players are required.'});start(r);}
- if(m.type==='move'&&r.started){const x=Number(m.x),z=Number(m.z);if(Number.isFinite(x)&&Number.isFinite(z)){p.x=Math.max(-7.7,Math.min(7.7,x));p.z=Math.max(-37,Math.min(28,z));const yaw=Number(m.yaw);if(Number.isFinite(yaw))p.yaw=yaw;}}
- if(m.type==='collect-key'&&r.started){const i=Number(m.index),spots=[[-6,18],[6,-3],[-6,-24]];if(Number.isInteger(i)&&i>=0&&i<3&&Math.hypot(p.x-spots[i][0],p.z-spots[i][1])<3.2)r.keys.add(i);}
+ if(m.type==='move'&&r.started){const x=Number(m.x),z=Number(m.z);if(Number.isFinite(x)&&Number.isFinite(z)){const nx=Math.max(-8.1,Math.min(8.1,x)),nz=Math.max(-38.5,Math.min(28.5,z));if(canMove(nx,p.z))p.x=nx;if(canMove(p.x,nz))p.z=nz;const yaw=Number(m.yaw);if(Number.isFinite(yaw))p.yaw=yaw;}}
+ if(m.type==='collect-key'&&r.started){const i=Number(m.index),spot=KEY_SPOTS[i];if(Number.isInteger(i)&&i>=0&&i<3&&Math.hypot(p.x-spot[0],p.z-spot[1])<1.9)r.keys.add(i);}
  if(m.type==='revive-cancel'){r.revives.delete(p.id);}
  if(m.type==='revive'&&r.started){const t=r.players.get(m.target);if(t&&t.down&&!p.down&&Math.hypot(t.x-p.x,t.z-p.z)<2.8){const now=Date.now(),v=r.revives.get(p.id);if(v&&v.target===t.id){v.lastPing=now;if(now-v.started>=5000){t.down=false;t.health=40;r.revives.delete(p.id);broadcast(r,{type:'revived',playerId:t.id});}}else r.revives.set(p.id,{target:t.id,started:now,lastPing:now});}else r.revives.delete(p.id);}
  if(m.type==='restart'&&r.host===p.id)start(r);if(m.type==='leave')leave(ws);
