@@ -10,3 +10,57 @@ button:active{filter:brightness(1.2);transform:scale(.985)}
 
 /* Build 6 atmosphere polish */
 #hud .pill,#hud .objective{backdrop-filter:blur(5px);box-shadow:0 4px 18px #0009}.alert{box-shadow:0 0 24px #c20d2a99;text-shadow:0 2px 8px #000}.menu-card{backdrop-filter:blur(8px)}
+
+.asset-status{font-size:11px;letter-spacing:1.5px;color:#ffb0a5;margin-top:12px}.asset-status.assets-ready{color:#a9e8bd}
+
+
+/* Build 10: landscape mobile gameplay layout */
+@media screen and (orientation:landscape) and (pointer:coarse) {
+  .screen { padding: 10px; }
+  .menu-card {
+    width: min(760px, 88vw);
+    max-height: 92dvh;
+    padding: 18px 24px;
+  }
+  .brand { font-size: clamp(27px, 5vw, 44px); }
+  .tag { margin: 10px 0 14px; }
+  .menu-card button { padding: 10px 14px; margin: 4px 0; }
+  .small { margin-top: 10px; }
+  #hud .topline { padding: 7px 10px; gap: 7px; }
+  #hud .pill, #hud .objective { padding: 7px 10px; font-size: 11px; }
+  #hud .objective { max-width: 48vw; }
+  #pause { width: 42px; padding: 8px; }
+  #mobile {
+    display: flex;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    align-items: end;
+  }
+  #stick { width: 104px; height: 104px; }
+  #knob { width: 42px; height: 42px; left: 29px; top: 29px; }
+  .actions {
+    grid-template-columns: repeat(2, 62px);
+    gap: 6px;
+  }
+  .actions button { width: 62px; height: 43px; font-size: 9px; }
+  .teammates { top: 58px; left: 10px; max-width: 145px; }
+  .mate { padding: 4px 7px; font-size: 10px; }
+  #message { top: 58px; font-size: 11px; }
+  .alert { top: 88px; font-size: 12px; padding: 7px 12px; }
+}
+@media screen and (orientation:landscape) and (max-height:420px) and (pointer:coarse) {
+  .screen { padding: 5px; }
+  .menu-card { max-height: 96dvh; padding: 10px 16px; }
+  .menu-card h1 { margin: 5px 0; font-size: 20px; }
+  .menu-card p { margin: 6px 0; font-size: 12px; }
+  .menu-card button { padding: 8px 10px; font-size: 12px; }
+  .brand { font-size: 26px; }
+  .tag { font-size: 9px; margin: 6px 0; }
+  #stick { width: 88px; height: 88px; }
+  #knob { width: 38px; height: 38px; left: 23px; top: 23px; }
+  .actions { grid-template-columns: repeat(2, 56px); gap: 5px; }
+  .actions button { width: 56px; height: 37px; padding: 3px; font-size: 8px; }
+  #hud .topline { padding: 5px 8px; }
+  #hud .pill, #hud .objective { padding: 5px 8px; font-size: 10px; }
+}
