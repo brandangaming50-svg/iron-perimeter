@@ -1,27 +1,28 @@
-# Iron Perimeter (android-fps-arena)
+# LAST NIGHT AT SCHOOL — Build 3
 
-## Run on an Android phone (Termux)
-Put the zip in Downloads, then in Termux:
+This is a development/test build, not a finished commercial game.
 
-    pkg install nodejs-lts unzip
-    termux-setup-storage
-    cd ~ && unzip ~/storage/downloads/android-fps-arena.zip
-    cd android-fps-arena
-    npm install
-    npm run dev
+## Included
+- Three.js first-person school corridor prototype.
+- Mobile joystick, touch-look, flashlight, solo monster chase.
+- WebSocket room creation/joining (six-character code, max four players).
+- Basic remote teammate avatars and shared key state.
+- Server-side monster movement, health/down state, and a server-timed revive check.
 
-Open http://localhost:5173 in Chrome. Keep Termux running. On a computer: `npm install && npm run dev`.
+## Run locally
+1. Install Node.js 18 or newer.
+2. In this folder run `npm install`.
+3. Run `npm start`.
+4. Serve this folder with a static web server (do not open index.html as file://).
+5. For local browser testing, open the site with `?server=ws://localhost:2567`.
 
-Desktop keys: WASD move, drag mouse to look/fire, Space jump, C crouch, F aim, R reload, Q swap.
+## Online hosting
+Deploy the `server` directory using a persistent Node.js WebSocket service. Set its start command to `npm start` from the project root. Serve the client files as a static site. Open the static site with `?server=wss://YOUR-WEBSOCKET-SERVER`.
+The host must support WebSocket connections. A static website host alone cannot run server.js.
 
-## Plan
-1. Practice prototype (this version)
-2. server/ with Colyseus: rooms, codes, server-side damage and respawn (src/net.js on the client)
-3. Team Deathmatch, Free For All, lobby, scoreboard, results
-4. Health HUD, better models and sound, optimisation
-
-## Multiplayer (Stage 2)
-Terminal 1: `npm run server` (port 2567). Terminal 2: `npm run dev`.
-Phone 1 hosts and opens http://localhost:5173. Phone 2 joins phone 1's hotspot or the same Wi-Fi
-and opens http://PHONE1-IP:5173. One creates a room, the other joins with the code; both tap Ready.
-This works on a local network only, not across the internet.
+## Current limitations
+- Only School Corridor is playable; levels 2–5 are placeholders.
+- Security guard AI, full objective/puzzle progression, proper animation, matchmaking, anti-cheat, robust reconnects, and production-grade server validation are not complete.
+- The server's revive timer is a basic first implementation; it does not yet cancel perfectly on every interruption scenario.
+- This build has not been tested against a deployed live server or on two physical phones in this environment.
+- No APK is included. An Android APK requires a separate packaging/build pipeline.
