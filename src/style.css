@@ -24,3 +24,33 @@ input:not([type=range]){width:150px;padding:8px;border-radius:8px;border:0;font:
 #pause{z-index:8;background:#10150fd9}.col{display:flex;flex-direction:column;gap:8px;width:min(280px,80vw);align-items:stretch}
 #sprint{left:180px;bottom:100px}#hud button.on{background:#e0b04a;color:#1b211c}
 #err{position:fixed;inset:0;z-index:20;padding:20px;white-space:pre-wrap;background:#1b211c}
+
+
+/* V2 HUD POLISH */
+#hud button {
+  background:linear-gradient(145deg,#35483bcc,#111b19dd);
+  border:2px solid #d5b45c;
+  color:#fff;
+  box-shadow:0 3px 12px #0009,inset 0 1px 5px #ffffff22;
+  backdrop-filter:blur(5px);
+}
+#hud button:active,#hud button.on {
+  background:linear-gradient(145deg,#e8c45e,#9c7028);
+  color:#151a13;
+  transform:scale(.94);
+}
+#cross {
+  color:#fff;
+  font-weight:700;
+  text-shadow:0 0 5px #000,0 0 9px #e5c36a;
+}
+#info {
+  background:#101912b8;
+  border:1px solid #d5b45c88;
+  border-radius:8px;
+  padding:9px 12px;
+  backdrop-filter:blur(5px);
+}
+#menu button,.panel button {
+  box-shadow:0 3px 10px #0007;
+}

@@ -57,6 +57,36 @@ export function buildBase(app) {
     const high = i % 2;
     put(i % 9 ? 'cone' : 'sphere', [x,s/3,z], [s,i % 9 ? s*1.3 : s*0.6,s], i % 9 ? bush : surface(app,'rock'), high ? extra : fixed, high ? detail : app.root).render.castShadows = false;
   }
+
+  // V2 HIGH DETAIL BATTLEFIELD
+  const roadEdge = mat(.72,.62,.32);
+  const roadLine = mat(.82,.78,.58);
+  const metal = mat(.19,.23,.24);
+  const detailGreen = mat(.16,.29,.12);
+  // Road markings
+  for (const x of [-3.45,3.45]) {
+    put('box',[x,.045,0],[.09,.025,78],roadEdge);
+  }
+  for (let z=-36; z<38; z+=7) {
+    put('box',[0,.05,z],[.12,.025,3.2],roadLine);
+  }
+  // High-quality scenery: barriers, grass and stones
+  for (let i=0;i<38;i++) {
+    const x=(rand()*2-1)*34;
+    const z=(rand()*2-1)*34;
+    if (Math.abs(x)<6 || BOXES.some(b =>
+      x>b.min[0]-2 && x<b.max[0]+2 &&
+      z>b.min[2]-2 && z<b.max[2]+2
+    )) continue;
+    const h=.25+rand()*.45;
+    const tuft=put('cone',[x,h/2,z],[.18,h,.18],detailGreen,extra,detail);
+    tuft.render.castShadows=false;
+  }
+  for (const [x,z] of [[-7,-8],[7,-8],[-7,12],[7,12],[-13,22],[13,22]]) {
+    const barrier=put('box',[x,.55,z],[2.8,1.1,.35],metal,extra,detail);
+    barrier.render.castShadows=false;
+    put('box',[x,.57,z-.19],[.18,.75,.025],roadEdge,extra,detail);
+  }
   const sky = mat(0,0,0);
   sky.emissive = new pc.Color(1,1,1);
   sky.emissiveMap = texture(app, 512, (g,s) => {
