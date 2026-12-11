@@ -1,4 +1,4 @@
-# LAST NIGHT AT SCHOOL — Build 4
+# LAST NIGHT AT SCHOOL — Build 7
 
 This is a development/test build, not a finished commercial game.
 
@@ -28,7 +28,29 @@ The host must support WebSocket connections. A static website host alone cannot 
 - This package has not been independently tested here against your deployed server; please test with two physical phones after deployment.
 - No APK is included. An Android APK requires a separate packaging/build pipeline.
 
-## Build 4 notes
+## Build 7 notes
 - Existing room-code flow and hosting URL format are retained.
 - The server now includes player facing direction in state updates, improved teammate identification, a paced monster damage cooldown, and stricter revive interruption checks.
 - Only School Corridor remains playable. Levels 2–5, guard AI, full puzzle progression, reconnect handling, and production anti-cheat are still not included.
+
+
+## Build 7 visual upgrade
+- Reworked the corridor with classroom doors, observation windows, lockers, warning panels, ceiling fixtures, pipes, notice boards and floor detailing.
+- Improved atmospheric lighting, fog, tone mapping and mobile-friendly shadow settings.
+- Rebuilt the monster silhouette with a hooded face, glowing eyes, long arms, claws, ragged lower robe and subtle idle animation.
+- Improved remote teammate models with clothing, hair, backpack, arms, legs and shoes.
+- Multiplayer room/server protocol and existing URLs are retained.
+- This is a visual upgrade of the existing playable corridor prototype; it does not add the unfinished levels or full character animation system.
+
+
+Build 7 visual upgrade: procedural worn floor/wall/locker textures, additional corridor details and debris, layered monster robe/chest detail, and improved remote player clothing and limb animation. This remains a lightweight browser 3D prototype and does not yet match the asset fidelity of commercial horror games.
+
+
+## Build 7 bug fixes
+- Moved all three keys to the open center passage so they no longer spawn inside the side wall panels.
+- Added matching client/server key coordinates and tighter server-side pickup distance validation.
+- Added corridor partition collision checks on both client and server so players cannot walk through the cross-walls; the center opening remains passable.
+- Improved floor and wall texture tiling, key visibility with floor markers and glow, and subtle fluorescent light flicker.
+- Existing room codes, multiplayer message format, and Render URL pattern are preserved.
+
+Note: this is still a procedural Three.js prototype. It cannot honestly be described as Granny-level photorealism without dedicated professionally made 3D models, textures, and rigged animations.
