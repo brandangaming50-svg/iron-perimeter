@@ -158,11 +158,11 @@ export function buildBase(app) {
 
   const worldState = {
     boxes: BOXES, targets, sun, checkpoints: RACE_CHECKPOINTS, boostPads: RACE_BOOST_PADS, cpEntities, cpMat, cpActiveMat,
-        setMode(mode) {
+            setMode(mode) {
       const isRace = mode === 'racing';
       const isBBR = mode === 'bbr';
       battleRoot.enabled = !isRace && !isBBR;
       raceRoot.enabled = isRace;
       ground.render.material = (isRace || isBBR) ? beachSandMat : grassMat;
-      worldState.boxes = isRace ? RACE_BOXES : isBBR ? [] : BOXES;
+      worldState.boxes = isRace ? RACE_BOXES : isBBR ? Array.of() : BOXES;
     },
