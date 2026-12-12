@@ -1,4 +1,3 @@
-```javascript
 import * as pc from 'playcanvas';
 import { App } from '@capacitor/app';
 import { GRAPHICS } from './config.js';
