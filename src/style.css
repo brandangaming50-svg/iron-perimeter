@@ -24,3 +24,4 @@ input:not([type=range]){width:150px;padding:8px;border-radius:8px;border:0;font:
 #pause{z-index:8;background:#10150fd9}.col{display:flex;flex-direction:column;gap:8px;width:min(280px,80vw);align-items:stretch}
 #sprint{left:180px;bottom:100px}#hud button.on{background:#e0b04a;color:#1b211c}
 #err{position:fixed;inset:0;z-index:20;padding:20px;white-space:pre-wrap;background:#1b211c}
+#hud{position:fixed;inset:0;z-index:6;pointer-events:none}#hud button{pointer-events:auto;z-index:7}
