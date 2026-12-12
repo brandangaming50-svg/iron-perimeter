@@ -2,76 +2,138 @@ import { Client } from 'colyseus.js';
 import { serverUrl } from './server-url.js';
 import { sound } from './sound.js';
 import { createSoldier } from './soldier.js';
+
+const DEFAULT_SERVER = 'wss://iron-perimeter-fps-99.onrender.com';
+
 export function setupNet({ app, world, player, input, weapons, hooks, start, pause }) {
   const $ = id => document.getElementById(id);
   const others = new Map();
-  $('server').value = localStorage.getItem('server') || 'wss://https://onrender.com';
-  $('server').onchange = () => localStorage.setItem('server', $('server').value);
+
+  const saved = localStorage.getItem('server');
+  $('server').value = (saved && !saved.includes('https://')) ? saved : DEFAULT_SERVER;
+  $('server').onchange = () => localStorage.setItem('server', $('server').value.trim());
+
   let room, leaving = false, life = 0, started = false, timer = 0;
+
   function onState(s) {
-    const me = s.players.find(p => p.id === room.sessionId); if (!me) return;
-    $('players').textContent = s.players.map(p => `${p.name}  ${p.ready ? 'Ready' : 'Not ready'}`).join('\n');
+    const me = s.players.find(p => p.id === room.sessionId);
+    if (!me) return;
+    $('players').textContent = s.players.map(p => `${p.name || 'Player'}  ${p.ready ? 'Ready' : 'Not ready'}`).join('\n');
     $('ready').textContent = me.ready ? 'Not ready' : 'Ready';
     $('health').textContent = `Health ${me.hp}`;
-    $('scores').textContent = 'Player: kills / deaths\n' + [...s.players].sort((a,b) => b.kills-a.kills || a.deaths-b.deaths)
-      .map(p => `${p.name}: ${p.kills} / ${p.deaths}`).join('\n');
+    $('scores').textContent = 'Player: kills / deaths\n' + [...s.players]
+      .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
+      .map(p => `${p.name || 'Player'}: ${p.kills} / ${p.deaths}`).join('\n');
+
     if (!player.dead && s.playing && me.hp <= 0) sound.play('death');
     player.dead = s.playing && me.hp <= 0;
     if (player.dead) input.fire = false;
     $('dead').hidden = !player.dead;
+
     for (const p of s.players) {
       if (p.id === room.sessionId) continue;
       let o = others.get(p.id);
-      if (!o) { o = createSoldier(app); others.set(p.id, o); o.e.setPosition(...p.p); }
-      o.to = p; o.e.enabled = s.playing && p.hp > 0;
+      if (!o) {
+        o = createSoldier(app);
+        others.set(p.id, o);
+        o.e.setPosition(...p.p);
+      }
+      o.to = p;
+      o.e.enabled = s.playing && p.hp > 0;
     }
-    for (const [id, o] of others) if (!s.players.some(p => p.id === id)) { o.e.destroy(); others.delete(id); }
+    for (const [id, o] of others) {
+      if (!s.players.some(p => p.id === id)) {
+        o.e.destroy();
+        others.delete(id);
+      }
+    }
   }
+
   async function connect(code, quick) {
     if (room || $('create').disabled) return;
     $('create').disabled = $('join').disabled = true;
-    $('status').textContent = 'Connecting';
+    $('status').textContent = 'Connecting to server...';
+
     try {
-      const client = new Client(serverUrl($('server').value, import.meta.env.VITE_SERVER_URL, location.hostname)), options = { name:$('name').value, quick:!!quick };
-      room = quick ? await client.joinOrCreate('arena', options) : code === undefined ? await client.create('arena', options) : await client.joinById(code, options);
+      const url = serverUrl($('server').value.trim() || DEFAULT_SERVER, import.meta.env.VITE_SERVER_URL, location.hostname);
+      const client = new Client(url);
+      const playerName = $('name').value.trim() || 'Player_' + Math.floor(100 + Math.random() * 900);
+      const options = { name: playerName, quick: !!quick };
+
+      room = quick
+        ? await client.joinOrCreate('arena', options)
+        : code === undefined
+          ? await client.create('arena', options)
+          : await client.joinById(code, options);
     } catch (err) {
-      $('status').textContent = `Could not connect. Check the code and that the server is running. (${err.message})`;
+      $('status').textContent = `Server waking up... Wait 25s and tap again. (${err.message})`;
       $('create').disabled = $('join').disabled = false;
       return;
     }
-    $('menu').hidden = true; $('lobby').hidden = false;
+
+    $('menu').hidden = true;
+    $('lobby').hidden = false;
     pause.arm();
     pause.disconnect = () => { leaving = true; return room.leave(); };
-    $('roomcode').textContent = `Room ${room.roomId}`;
-    for (const t of world.targets) { t.hp = 0; t.entity.enabled = false; }
+    $('roomcode').textContent = `Room: ${room.roomId}`;
+
+    for (const t of world.targets) {
+      t.hp = 0;
+      t.entity.enabled = false;
+    }
+
     room.onMessage('state', onState);
     room.onMessage('spawn', m => {
-      if (!started) { started = true; player.online = true; $('lobby').hidden = true; $('net').hidden = false; start(); }
-      life = m.life; player.pos.splice(0, 3, ...m.p); player.yaw = m.yaw; player.pitch = player.vy = 0;
-      player.dead = false; weapons.reset(); sound.play('spawn');
+      if (!started) {
+        started = true;
+        player.online = true;
+        $('lobby').hidden = true;
+        $('net').hidden = false;
+        start();
+      }
+      life = m.life;
+      player.pos.splice(0, 3, ...m.p);
+      player.yaw = m.yaw;
+      player.pitch = player.vy = 0;
+      player.dead = false;
+      weapons.reset();
+      sound.play('spawn');
     });
+
     room.onMessage('correct', m => player.pos.splice(0, 3, ...m.p));
-    room.onMessage('hit', () => { $('cross').textContent = '✕'; setTimeout(() => $('cross').textContent = '+', 120); });
-    room.onLeave(() => { if (!leaving) { alert('Disconnected from the room.'); pause.leave(); } });
+    room.onMessage('hit', () => {
+      $('cross').textContent = '✕';
+      setTimeout(() => $('cross').textContent = '+', 120);
+    });
+    room.onLeave(() => {
+      if (!leaving) {
+        alert('Disconnected from the room.');
+        pause.leave();
+      }
+    });
   }
+
   hooks.shot = (w, dir, aim) => { if (room) { send(); room.send('shoot', { w, dir, aim }); } };
   hooks.reload = i => room?.send('reload', i);
-  const send = () => room.send('move', { p:player.pos, yaw:player.yaw, low:player.low, w:weapons.index(), life });
+  const send = () => room.send('move', { p: player.pos, yaw: player.yaw, low: player.low, w: weapons.index(), life });
+
   $('create').onclick = () => connect();
   $('quick').onclick = () => connect(undefined, true);
   $('join').onclick = () => connect($('code').value.trim().toUpperCase());
   $('ready').onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); room.send('ready'); };
   $('scorebtn').onclick = () => $('board').hidden = !$('board').hidden;
   for (const b of document.querySelectorAll('.leave')) b.onclick = () => pause.leave();
+
   app.on('update', dt => {
-    if (room && started && (timer += dt) > 1/15) { timer = 0; send(); }
-    const k = Math.min(1, dt*14);
+    if (room && started && (timer += dt) > 1 / 15) { timer = 0; send(); }
+    const k = Math.min(1, dt * 14);
     for (const { e, to, animate } of others.values()) {
       if (!to) continue;
       const c = e.getPosition();
-      e.setPosition(c.x+(to.p[0]-c.x)*k, c.y+(to.p[1]-c.y)*k, c.z+(to.p[2]-c.z)*k);
-      animate(Math.hypot(to.p[0]-c.x, to.p[2]-c.z), dt);
-      e.setEulerAngles(0, to.yaw, 0); e.setLocalScale(1, to.low ? 0.65 : 1, 1);
+      e.setPosition(c.x + (to.p.at(0) - c.x) * k, c.y + (to.p.at(1) - c.y) * k, c.z + (to.p.at(2) - c.z) * k);
+      animate(Math.hypot(to.p.at(0) - c.x, to.p.at(2) - c.z), dt);
+      e.setEulerAngles(0, to.yaw, 0);
+      e.setLocalScale(1, to.low ? 0.65 : 1, 1);
     }
   });
 }
