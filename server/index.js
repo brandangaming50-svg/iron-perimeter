@@ -6,8 +6,8 @@ class Arena extends colyseus.Room {
     this.maxClients = 10;
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     this.roomId = Array.from({ length:5 }, () => chars[Math.random()*chars.length|0]).join('');
-    if (!options?.quick) this.setPrivate(true); // Quick Match only finds public rooms
-    const game = this.game = createGame((id, type, data) => this.clients.find(c => c.sessionId === id)?.send(type, data));
+    if (!options?.quick) this.setPrivate(true);
+    const game = this.game = createGame((id, type, data) => this.clients.find(c => c.sessionId === id)?.send(type, data), true);
     for (const type of ['move','shoot','reload'])
       this.onMessage(type, (c, m) => game[type](c.sessionId, m, now()));
     this.onMessage('ready', c => game.ready(c.sessionId, now()));
