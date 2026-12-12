@@ -6,8 +6,10 @@ export const WEAPONS = [
   { name:'Shotgun',       damage:14, delay:0.8,  mag:6,  reserve:30,  reload:2.5, recoil:3,   spread:5,   pellets:8, auto:false, length:0.55 },
   { name:'Pistol',        damage:30, delay:0.25, mag:12, reserve:60,  reload:1.2, recoil:1.2, spread:1,   pellets:1, auto:false, length:0.22 },
 ];
+
 export const GRAPHICS = {
-  Low:    { ratio:0.75, shadows:false, res:512,  dist:25, detail:false },
-  Medium: { ratio:1,    shadows:true,  res:1024, dist:35, detail:false },
-  High:   { ratio:1.5,  shadows:true,  res:2048, dist:55, detail:true },
+  Low:    { ratio:0.8,  shadows:false, res:512,  dist:45,  detail:false },
+  Medium: { ratio:1.2,  shadows:true,  res:1024, dist:75,  detail:true },
+  High:   { ratio:1.75, shadows:true,  res:2048, dist:120, detail:true },
+  Ultra:  { ratio:2.0,  shadows:true,  res:4096, dist:160, detail:true },
 };
