@@ -33,7 +33,7 @@ app.root.addChild(camera);
 const input = createInput(canvas);
 const hooks = {};
 const weapons = createWeapons(app, camera, world, hooks);
-const player = { pos:, yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100, paused: false };
+const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100, paused: false };
 let playing = false;
 
 function applyQuality(name) {
@@ -85,8 +85,8 @@ app.on('update', dt => {
       const crouched = input.crouch || (player.low && world.boxes.some(b => overlaps(body(player.pos, 1.8), b)));
       player.low = crouched;
       const axes = input.axes();
-      const x = axes[0];
-      const y = axes[1];
+      const x = axes.at(0);
+      const y = axes.at(1);
       const r = player.yaw * Math.PI / 180;
       const speed = crouched ? 2.5 : input.aim ? 3 : (input.sprint && y > 0) || y > 0.9 ? 7.5 : 4.8;
       const wasGrounded = player.grounded;
@@ -100,14 +100,14 @@ app.on('update', dt => {
       player.vy -= 16 * dt;
       const dx = (x * Math.cos(r) - y * Math.sin(r)) * speed * dt;
       const dz = (-x * Math.sin(r) - y * Math.cos(r)) * speed * dt;
-      player.grounded = move(player.pos, [dx, player.vy * dt, dz], crouched ? 1.1 : 1.8, world.boxes);
+      player.grounded = move(player.pos, Array.of(dx, player.vy * dt, dz), crouched ? 1.1 : 1.8, world.boxes);
       if (player.grounded) player.vy = 0;
       if (player.grounded && !wasGrounded) sound.play('land');
 
       sound.motion(dt, player.grounded && (x || y) ? speed : 0);
       $('info').textContent = weapons.update(dt, input, player);
       camera.camera.fov = input.aim ? 40 : 72;
-      camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
+      camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
       camera.setEulerAngles(player.pitch, player.yaw, 0);
     } else {
       input.lookX = 0;
@@ -118,7 +118,7 @@ app.on('update', dt => {
       $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
     }
   } else if (!player.vehicle) {
-    camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
+    camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
     camera.setEulerAngles(player.pitch, player.yaw, 0);
   }
 });
