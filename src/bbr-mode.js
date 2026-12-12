@@ -116,8 +116,12 @@ export function createBBRMode(app, camera) {
 
   const mini = document.createElement('canvas');
   mini.width = mini.height = 110;
-  Object.assign(mini.style, { position: 'fixed', top: '76px', right: '18px', background: 'rgba(0,0,0,0.45)', borderRadius: '14px', border: '2px solid rgba(255,255,255,0.6)' });
-  ui.appendChild(mini);
+    Object.assign(mini.style, {
+    position: 'fixed', top: '76px', right: '18px',
+    width: '110px', height: '110px',
+    background: 'rgba(0,0,0,0.45)', borderRadius: '14px',
+    border: '2px solid rgba(255,255,255,0.6)', zIndex: '1000'
+  });
   const mctx = mini.getContext('2d');
 
   let nosCharge = 100, nosActive = 0, pWp = 0, pLap = 1, coinsGot = 0, raceTimer = 0;
