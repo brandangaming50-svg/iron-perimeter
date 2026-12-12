@@ -1,3 +1,4 @@
+import * as pc from 'playcanvas';
 import { Client } from 'colyseus.js';
 import { serverUrl } from './server-url.js';
 import { sound } from './sound.js';
