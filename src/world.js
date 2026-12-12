@@ -1,5 +1,5 @@
 import * as pc from 'playcanvas';
-import { SOLIDS, BOXES, RACE_SOLIDS, RACE_BOXES, RACE_CHECKPOINTS } from './map.js';
+import { SOLIDS, BOXES, RACE_SOLIDS, RACE_BOXES, RACE_CHECKPOINTS, RACE_BOOST_PADS } from './map.js';
 import { surface, texture } from './textures.js';
 
 export function mat(r, g, b, glow) {
@@ -57,8 +57,10 @@ export function buildBase(app) {
   ao.depthWrite = false;
   ao.update();
 
-  // Shared 400x400 Base Ground
-  const ground = put('box', Array.of(0, -0.5, 0), Array.of(400, 1, 400), surface(app, 'grass', 100, 100), app.root);
+  // Shared 400x400 Ground (Switches between Battle Grass & Golden Beach Sand)
+  const grassMat = surface(app, 'grass', 100, 100);
+  const beachSandMat = mat(0.96, 0.84, 0.52);
+  const ground = put('box', Array.of(0, -0.5, 0), Array.of(400, 1, 400), grassMat, app.root);
   ground.render.castShadows = false;
 
   // --- 1. BATTLEGROUND ROADS & OBJECTS ---
@@ -68,6 +70,7 @@ export function buildBase(app) {
   put('plane', Array.of(90, 0.018, 0), Array.of(10, 1, 360), surface(app, 'road', 2, 45), battleRoot).render.castShadows = false;
 
   const leaf = mat(0.11, 0.3, 0.09);
+  const palmLeaf = mat(0.14, 0.62, 0.14);
   const bush = mat(0.18, 0.38, 0.11);
 
   for (let i = 0; i < SOLIDS.length; i++) {
@@ -106,28 +109,75 @@ export function buildBase(app) {
     sc.render.castShadows = false;
   }
 
-  // --- 2. DEDICATED RACING CIRCUIT TRACK & CHECKPOINTS ---
-  // 4 Wide Asphalt Highway Straights forming a 300x300 Grand Prix Loop
-  put('plane', Array.of(145, 0.02, 0), Array.of(36, 1, 326), surface(app, 'road', 4, 40), raceRoot).render.castShadows = false;
-  put('plane', Array.of(-145, 0.02, 0), Array.of(36, 1, 326), surface(app, 'road', 4, 40), raceRoot).render.castShadows = false;
-  put('plane', Array.of(0, 0.025, 145), Array.of(326, 1, 36), surface(app, 'road', 40, 4), raceRoot).render.castShadows = false;
-  put('plane', Array.of(0, 0.025, -145), Array.of(326, 1, 36), surface(app, 'road', 40, 4), raceRoot).render.castShadows = false;
-  // Inner Drift Arena Pad
-  put('plane', Array.of(0, 0.015, 0), Array.of(140, 1, 140), surface(app, 'concrete', 20, 20), raceRoot).render.castShadows = false;
+  // --- 2. BEACH BUGGY RACING GAME MODEL TRACK & TROPICAL ISLAND ---
+  const oceanMat = mat(0.02, 0.65, 0.92);
+  oceanMat.gloss = 0.92;
+  oceanMat.update();
+  const foamMat = mat(0.85, 0.96, 1.0);
+  put('plane', Array.of(0, 0.01, 0), Array.of(760, 1, 760), oceanMat, raceRoot).render.castShadows = false;
+  put('plane', Array.of(0, 0.012, 0), Array.of(404, 1, 404), foamMat, raceRoot).render.castShadows = false;
+
+  // Golden Sandy Island Base
+  put('plane', Array.of(0, 0.015, 0), Array.of(392, 1, 392), beachSandMat, raceRoot).render.castShadows = false;
+
+  // Packed Dirt Racing Track Loop (36m wide) + Red/White Racing Curbs
+  const dirtTrackMat = surface(app, 'sand', 6, 45);
+  const dirtTrackMatH = surface(app, 'sand', 45, 6);
+  put('plane', Array.of(144, 0.025, 0), Array.of(36, 1, 326), dirtTrackMat, raceRoot).render.castShadows = false;
+  put('plane', Array.of(-144, 0.025, 0), Array.of(36, 1, 326), dirtTrackMat, raceRoot).render.castShadows = false;
+  put('plane', Array.of(0, 0.03, 144), Array.of(326, 1, 36), dirtTrackMatH, raceRoot).render.castShadows = false;
+  put('plane', Array.of(0, 0.03, -144), Array.of(326, 1, 36), dirtTrackMatH, raceRoot).render.castShadows = false;
+
+  // Checkered Start / Finish Line Strip on East Straight (x = 144, z = 0)
+  const checkWhite = mat(0.95, 0.95, 0.95);
+  const checkBlack = mat(0.1, 0.1, 0.12);
+  for (let c = -16; c <= 16; c += 4) {
+    put('plane', Array.of(144 + c, 0.04, 0), Array.of(4, 1, 4), (Math.abs(c / 4) % 2 === 0) ? checkWhite : checkBlack, raceRoot).render.castShadows = false;
+  }
+
+  // Central Tropical Lagoon Water
+  put('plane', Array.of(0, 0.035, 0), Array.of(78, 1, 78), oceanMat, raceRoot).render.castShadows = false;
+
+  // Glowing Cyan Turbo Boost Pads (Like Beach Buggy Racing!)
+  const boostMat = mat(0.0, 0.9, 1.0, true);
+  for (const bp of RACE_BOOST_PADS) {
+    const pad = put('box', Array.of(bp.at(0), 0.05, bp.at(1)), Array.of(7.5, 0.06, 11.0), boostMat, raceRoot);
+    pad.render.castShadows = false;
+  }
+
+  // Tiki Totem Glowing Eyes Material
+  const tikiEyeMat = mat(1.0, 0.35, 0.05, true);
 
   for (let i = 0; i < RACE_SOLIDS.length; i++) {
     const item = RACE_SOLIDS.at(i);
     const box = RACE_BOXES.at(i);
     const x = item.at(0), z = item.at(1), w = item.at(2), h = item.at(3), d = item.at(4), kind = item.at(5);
     const yCenter = (box.min.at(1) + box.max.at(1)) / 2;
-    put('box', Array.of(x, yCenter, z), Array.of(w, h, d), surface(app, kind, tile(Math.max(w, d)), tile(h)), raceRoot);
+
+    if (kind === 'palm') {
+      put('cylinder', Array.of(x, 2.8, z), Array.of(0.55, 5.6, 0.55), surface(app, 'wood'), raceRoot);
+      for (let f = 0; f < 5; f++) {
+        const frond = put('box', Array.of(x, 5.5, z), Array.of(5.0, 0.18, 1.15), palmLeaf, raceRoot);
+        frond.setLocalEulerAngles(16, f * 36, 0);
+      }
+    } else if (kind === 'tiki') {
+      // Giant Polynesian Tiki Totem Pillar with Glowing Orange Eyes!
+      put('box', Array.of(x, yCenter, z), Array.of(w, h, d), surface(app, 'wood', 1, 3), raceRoot);
+      put('box', Array.of(x - 0.55, h * 0.72, z + d / 2 + 0.05), Array.of(0.45, 0.35, 0.1), tikiEyeMat, raceRoot);
+      put('box', Array.of(x + 0.55, h * 0.72, z + d / 2 + 0.05), Array.of(0.45, 0.35, 0.1), tikiEyeMat, raceRoot);
+      put('box', Array.of(x, h * 0.45, z + d / 2 + 0.05), Array.of(1.3, 0.3, 0.1), tikiEyeMat, raceRoot);
+    } else if (kind === 'rock') {
+      put('sphere', Array.of(x, 0.75, z), Array.of(w * 1.1, h * 1.2, d * 1.1), surface(app, 'rock'), raceRoot);
+    } else {
+      put('box', Array.of(x, yCenter, z), Array.of(w, h, d), surface(app, kind, tile(Math.max(w, d)), tile(h)), raceRoot);
+    }
   }
 
-  // Glowing Checkpoint Beacons
+  // Glowing Checkpoint Rings
   const cpMat = mat(1.0, 0.65, 0.0, true);
-  const cpActiveMat = mat(0.1, 1.0, 0.3, true);
+  const cpActiveMat = mat(0.1, 1.0, 0.35, true);
   const cpEntities = RACE_CHECKPOINTS.map((pt, idx) => {
-    const e = put('cylinder', Array.of(pt.at(0), 3.0, pt.at(1)), Array.of(12, 6, 12), idx === 0 ? cpActiveMat : cpMat, raceRoot);
+    const e = put('cylinder', Array.of(pt.at(0), 3.0, pt.at(1)), Array.of(13, 6, 13), idx === 0 ? cpActiveMat : cpMat, raceRoot);
     e.render.castShadows = false;
     return e;
   });
@@ -137,12 +187,12 @@ export function buildBase(app) {
   sky.emissive = new pc.Color(1, 1, 1);
   sky.emissiveMap = texture(app, 1024, (g, s) => {
     const k = g.createLinearGradient(0, 0, 0, s);
-    k.addColorStop(0, '#163e75');
-    k.addColorStop(0.45, '#6fa8dc');
-    k.addColorStop(1, '#d9eaf7');
+    k.addColorStop(0, '#0d47a1');
+    k.addColorStop(0.45, '#4fc3f7');
+    k.addColorStop(1, '#e1f5fe');
     g.fillStyle = k;
     g.fillRect(0, 0, s, s);
-    g.fillStyle = 'rgba(255,255,255,.14)';
+    g.fillStyle = 'rgba(255,255,255,.18)';
     for (let i = 0; i < 800; i++) {
       g.beginPath();
       g.ellipse(Math.random() * s, s * (0.14 + Math.random() * 0.32), 10 + Math.random() * 45, 4 + Math.random() * 10, 0, 0, 7);
@@ -158,48 +208,18 @@ export function buildBase(app) {
 
   const sun = new pc.Entity();
   sun.addComponent('light', {
-    type: 'directional', color: new pc.Color(1, 0.93, 0.8), intensity: 1.9,
+    type: 'directional', color: new pc.Color(1, 0.95, 0.82), intensity: 2.0,
     castShadows: true, shadowType: pc.SHADOW_PCF3, shadowDistance: 160,
     shadowResolution: 4096, shadowBias: 0.15, normalOffsetBias: 0.04
   });
   sun.setEulerAngles(44, 36, 0);
   app.root.addChild(sun);
 
-  app.scene.ambientLight = new pc.Color(0.46, 0.54, 0.65);
+  app.scene.ambientLight = new pc.Color(0.5, 0.58, 0.68);
   app.scene.fog.type = pc.FOG_LINEAR;
-  app.scene.fog.color = new pc.Color(0.74, 0.82, 0.88);
-  app.scene.fog.start = 140;
-  app.scene.fog.end = 390;
+  app.scene.fog.color = new pc.Color(0.76, 0.88, 0.96);
+  app.scene.fog.start = 150;
+  app.scene.fog.end = 400;
 
   const red = mat(0.88, 0.15, 0.1);
   const tCoords = Array.of(Array.of(0, -18), Array.of(-6, -26), Array.of(7, -30), Array.of(18, 8));
-  const targets = tCoords.map(pt => {
-    const x = pt.at(0), z = pt.at(1);
-    return {
-      entity: shape(battleRoot, 'box', Array.of(x, 0.9, z), Array.of(0.8, 1.8, 0.4), red),
-      hp: 100,
-      box: { min: Array.of(x - 0.4, 0, z - 0.2), max: Array.of(x + 0.4, 1.8, z + 0.2) }
-    };
-  });
-
-  const worldState = {
-    boxes: BOXES,
-    targets,
-    sun,
-    checkpoints: RACE_CHECKPOINTS,
-    cpEntities,
-    cpMat,
-    cpActiveMat,
-    setMode(mode) {
-      const isRace = mode === 'racing';
-      battleRoot.enabled = !isRace;
-      raceRoot.enabled = isRace;
-      worldState.boxes = isRace ? RACE_BOXES : BOXES;
-    },
-    setQuality(q) {
-      Object.assign(sun.light, { castShadows: q.shadows, shadowResolution: q.res, shadowDistance: q.dist });
-      detail.enabled = q.detail;
-    }
-  };
-  return worldState;
-}
