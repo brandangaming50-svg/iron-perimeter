@@ -14,7 +14,7 @@ input, select, button { font-size: 16px; }
 </style>
 </head><body>
 <div id="loader"><h1>IRON PERIMETER</h1><p id="load-txt">Loading 4K Battleground & Assets...</p><div class="bar-wrap"><div id="bar-fill"></div></div></div>
-<pre id="err" style="position:fixed;top:10px;left:10px;right:10px;z-index:10000;background:rgba(0,0,0,0.85);color:#ff5252;padding:12px;border-radius:8px;white-space:pre-wrap;" hidden></pre>
+<pre id="err" style="position:fixed;top:10px;left:10px;right:10px;z-index:10000;background:rgba(0,0,0,0.9);color:#ff5252;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:80vh;overflow:auto;" hidden></pre>
 <script>
 let pct = 15;
 const closeLoader = () => {
@@ -41,8 +41,8 @@ const fail = t => {
   const e = document.getElementById('err');
   if (e) { e.hidden = false; e.textContent = 'Error:\n' + t; }
 };
-addEventListener('error', e => fail(e.message || 'File error'), true);
-addEventListener('unhandledrejection', e => fail(String(e.reason)));
+addEventListener('error', e => fail((e.error && e.error.stack) || `${e.message} (${e.filename}:${e.lineno})`), true);
+addEventListener('unhandledrejection', e => fail((e.reason && e.reason.stack) || String(e.reason)));
 </script>
 <canvas id="game"></canvas>
 <div id="hud" hidden><div id="cross">+</div><div id="info"></div><div id="stick"><i></i></div>
