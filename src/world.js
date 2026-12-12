@@ -1,11 +1,11 @@
 import * as pc from 'playcanvas';
-import { SOLIDS, ROOFS, BOXES } from './map.js';
+import { SOLIDS, BOXES } from './map.js';
 import { surface, texture } from './textures.js';
 
 export function mat(r, g, b, glow) {
   const m = new pc.StandardMaterial();
   m.diffuse = new pc.Color(r, g, b);
-  m.gloss = 0.35;
+  m.gloss = 0.38;
   m.metalness = 0.08;
   m.useMetalness = true;
   if (glow) {
@@ -26,13 +26,12 @@ export function shape(parent, type, pos, size, material) {
 }
 
 export function buildBase(app) {
-  // 4K HDR Filmic Tone Mapping & Sharp Texture Filtering
   app.scene.gammaCorrection = pc.GAMMA_SRGB;
   app.scene.toneMapping = pc.TONEMAP_ACES;
   app.graphicsDevice.maxAnisotropy = 16;
 
-  const fixed = app.batcher.addGroup('base', false, 60);
-  const extra = app.batcher.addGroup('detail', false, 60);
+  const fixed = app.batcher.addGroup('base', false, 80);
+  const extra = app.batcher.addGroup('detail', false, 80);
   const detail = new pc.Entity();
   app.root.addChild(detail);
 
@@ -43,10 +42,9 @@ export function buildBase(app) {
   };
   const tile = n => Math.max(1, Math.round(n / 3));
 
-  // Soft Ambient Occlusion ground shadow patch
   const soft = texture(app, 128, g => {
     const r = g.createRadialGradient(64, 64, 16, 64, 64, 64);
-    r.addColorStop(0, 'rgba(0,0,0,.68)');
+    r.addColorStop(0, 'rgba(0,0,0,.65)');
     r.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = r;
     g.fillRect(0, 0, 128, 128);
@@ -56,76 +54,55 @@ export function buildBase(app) {
   ao.blendType = pc.BLEND_NORMAL;
   ao.depthWrite = false;
   ao.update();
-  const shade = (x, z, w, d) => {
-    const s = put('plane', Array.of(x, 0.03, z), Array.of(w * 1.5, 1, d * 1.5), ao);
-    s.render.castShadows = false;
-  };
 
-  // Enlarged 240x240 Ground & Highway Cross Roads
-  const ground = put('box', Array.of(0, -0.5, 0), Array.of(240, 1, 240), surface(app, 'grass', 60, 60));
+  // 400x400 Ground & Highway Network
+  const ground = put('box', Array.of(0, -0.5, 0), Array.of(400, 1, 400), surface(app, 'grass', 100, 100));
   ground.render.castShadows = false;
-  put('plane', Array.of(0, 0.01, 0), Array.of(12, 1, 240), surface(app, 'road', 2, 30)).render.castShadows = false;
-  put('plane', Array.of(0, 0.015, 0), Array.of(240, 1, 12), surface(app, 'road', 30, 2)).render.castShadows = false;
-  put('plane', Array.of(0, 0.02, -14), Array.of(120, 1, 6), surface(app, 'sand', 24, 1)).render.castShadows = false;
+  put('plane', Array.of(0, 0.01, 0), Array.of(14, 1, 400), surface(app, 'road', 2, 50)).render.castShadows = false;
+  put('plane', Array.of(0, 0.015, 0), Array.of(400, 1, 14), surface(app, 'road', 50, 2)).render.castShadows = false;
+  put('plane', Array.of(-90, 0.018, 0), Array.of(10, 1, 360), surface(app, 'road', 2, 45)).render.castShadows = false;
+  put('plane', Array.of(90, 0.018, 0), Array.of(10, 1, 360), surface(app, 'road', 2, 45)).render.castShadows = false;
 
-  const roof = surface(app, 'green', 4, 2);
-  const glass = mat(0.06, 0.16, 0.25);
-  glass.gloss = 0.92;
-  glass.metalness = 0.7;
-  glass.update();
-
-  const door = surface(app, 'rust');
   const leaf = mat(0.11, 0.3, 0.09);
   const bush = mat(0.18, 0.38, 0.11);
 
-  for (const item of SOLIDS) {
+  for (let i = 0; i < SOLIDS.length; i++) {
+    const item = SOLIDS.at(i);
+    const box = BOXES.at(i);
     const x = item.at(0), z = item.at(1), w = item.at(2), h = item.at(3), d = item.at(4), kind = item.at(5);
-    if (kind === 'wood') {
-      put('cylinder', Array.of(x, 1.75, z), Array.of(0.6, 3.5, 0.6), surface(app, 'wood'));
-      for (let i = 0; i < 3; i++) {
-        put('cone', Array.of(x, 3.3 + i * 1.2, z), Array.of(3.8 - i * 0.9, 2.2, 3.8 - i * 0.9), leaf);
+    const yCenter = (box.min.at(1) + box.max.at(1)) / 2;
+
+    if (kind === 'wood' && w < 1) {
+      put('cylinder', Array.of(x, 1.9, z), Array.of(0.65, 3.8, 0.65), surface(app, 'wood'));
+      for (let k = 0; k < 3; k++) {
+        put('cone', Array.of(x, 3.5 + k * 1.25, z), Array.of(4.0 - k * 0.9, 2.3, 4.0 - k * 0.9), leaf);
       }
     } else if (kind === 'rock') {
-      put('sphere', Array.of(x, 0.5, z), Array.of(w * 1.1, h * 1.4, d * 1.05), surface(app, 'rock'));
-      put('sphere', Array.of(x + 0.8, 0.25, z + 0.7), Array.of(1.2, 0.9, 1.1), surface(app, 'rock'));
+      put('sphere', Array.of(x, 0.55, z), Array.of(w * 1.1, h * 1.4, d * 1.05), surface(app, 'rock'));
     } else if (kind === 'sand') {
       for (let row = 0; row < 3; row++) {
-        for (let i = 0; i < 5; i++) {
-          put('capsule', Array.of(x - 2 + i, 0.2 + row * 0.4, z), Array.of(0.42, 0.55, w / 5), surface(app, 'sand')).setLocalEulerAngles(0, 0, 90);
+        for (let c = 0; c < 5; c++) {
+          put('capsule', Array.of(x - 2 + c, 0.2 + row * 0.4, z), Array.of(0.42, 0.55, w / 5), surface(app, 'sand')).setLocalEulerAngles(0, 0, 90);
         }
       }
     } else {
-      put('box', Array.of(x, h / 2, z), Array.of(w, h, d), surface(app, kind, tile(Math.max(w, d)), tile(h)));
+      put('box', Array.of(x, yCenter, z), Array.of(w, h, d), surface(app, kind, tile(Math.max(w, d)), tile(h)));
     }
-    shade(x, z, w, d);
-  }
-
-  for (const rPos of ROOFS) {
-    const x = rPos.at(0), z = rPos.at(1);
-    put('box', Array.of(x, 5.2, z), Array.of(11, 0.4, 9), roof);
-    put('box', Array.of(x, 5.55, z), Array.of(3, 0.5, 2), surface(app, 'concrete'));
-    const sides = Array.of(-1, 1);
-    for (const side of sides) {
-      put('box', Array.of(x, 1.2, z + side * 4.02), Array.of(1.6, 2.4, 0.06), door);
-      const dxs = Array.of(-3.4, 3.4);
-      for (const dx of dxs) {
-        put('box', Array.of(x + dx, 2.8, z + side * 4.02), Array.of(1.6, 1.2, 0.06), glass);
-      }
+    if (box.min.at(1) === 0) {
+      put('plane', Array.of(x, 0.03, z), Array.of(w * 1.3, 1, d * 1.3), ao).render.castShadows = false;
     }
   }
 
-  // Rich Foliage & Rocks across 240x240 map
   let seed = 7;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 850; i++) {
-    const x = rand() * 226 - 113, z = rand() * 226 - 113, s = 0.25 + rand() * 0.45;
-    if (Math.abs(x) < 7 || Math.abs(z) < 7 || BOXES.some(b => x > b.min.at(0) - 1.5 && x < b.max.at(0) + 1.5 && z > b.min.at(2) - 1.5 && z < b.max.at(2) + 1.5)) continue;
+  for (let i = 0; i < 1200; i++) {
+    const x = rand() * 380 - 190, z = rand() * 380 - 190, s = 0.25 + rand() * 0.45;
+    if (Math.abs(x) < 8 || Math.abs(z) < 8 || BOXES.some(b => x > b.min.at(0) - 1.5 && x < b.max.at(0) + 1.5 && z > b.min.at(2) - 1.5 && z < b.max.at(2) + 1.5)) continue;
     const high = i % 2;
     const sc = put(i % 7 ? 'cone' : 'sphere', Array.of(x, s / 3, z), Array.of(s, i % 7 ? s * 1.4 : s * 0.65, s), i % 7 ? bush : surface(app, 'rock'), high ? extra : fixed, high ? detail : app.root);
     sc.render.castShadows = false;
   }
 
-  // High-Res 1024px Sky Dome
   const sky = mat(0, 0, 0);
   sky.emissive = new pc.Color(1, 1, 1);
   sky.emissiveMap = texture(app, 1024, (g, s) => {
@@ -147,20 +124,13 @@ export function buildBase(app) {
   sky.cull = pc.CULLFACE_FRONT;
   sky.depthWrite = false;
   sky.update();
-  shape(app.root, 'sphere', Array.of(0, 0, 0), Array.of(520, 520, 520), sky).render.castShadows = false;
+  shape(app.root, 'sphere', Array.of(0, 0, 0), Array.of(750, 750, 750), sky).render.castShadows = false;
 
-  // 4K Soft PCF3 Directional Sunlight & Atmospheric Fog
   const sun = new pc.Entity();
   sun.addComponent('light', {
-    type: 'directional',
-    color: new pc.Color(1, 0.93, 0.8),
-    intensity: 1.9,
-    castShadows: true,
-    shadowType: pc.SHADOW_PCF3,
-    shadowDistance: 150,
-    shadowResolution: 4096,
-    shadowBias: 0.15,
-    normalOffsetBias: 0.04
+    type: 'directional', color: new pc.Color(1, 0.93, 0.8), intensity: 1.9,
+    castShadows: true, shadowType: pc.SHADOW_PCF3, shadowDistance: 160,
+    shadowResolution: 4096, shadowBias: 0.15, normalOffsetBias: 0.04
   });
   sun.setEulerAngles(44, 36, 0);
   app.root.addChild(sun);
@@ -168,14 +138,11 @@ export function buildBase(app) {
   app.scene.ambientLight = new pc.Color(0.46, 0.54, 0.65);
   app.scene.fog.type = pc.FOG_LINEAR;
   app.scene.fog.color = new pc.Color(0.74, 0.82, 0.88);
-  app.scene.fog.start = 110;
-  app.scene.fog.end = 280;
+  app.scene.fog.start = 140;
+  app.scene.fog.end = 390;
 
   const red = mat(0.88, 0.15, 0.1);
-  const tCoords = Array.of(
-    Array.of(0, -18), Array.of(-6, -26), Array.of(7, -30),
-    Array.of(18, 8), Array.of(-16, -6), Array.of(45, 25), Array.of(-45, -25)
-  );
+  const tCoords = Array.of(Array.of(0, -18), Array.of(-6, -26), Array.of(7, -30), Array.of(18, 8));
   const targets = tCoords.map(pt => {
     const x = pt.at(0), z = pt.at(1);
     return {
