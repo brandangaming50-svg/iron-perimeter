@@ -28,7 +28,6 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
     }
     for (const [id, o] of others) if (!s.players.some(p => p.id === id)) { o.e.destroy(); others.delete(id); }
 
-    // Render Co-op Server Bots
     if (Array.isArray(s.bots)) {
       for (const b of s.bots) {
         let nb = netBots.get(b.id);
@@ -76,12 +75,12 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
   app.on('update', dt => {
     if (room && started && (timer += dt) > 1/15) { timer = 0; send(); }
     const k = Math.min(1, dt*14);
-    for (const mapObj of [others, netBots]) {
+    for (const mapObj of Array.of(others, netBots)) {
       for (const { e, to, animate } of mapObj.values()) {
         if (!to) continue;
         const c = e.getPosition();
-        e.setPosition(c.x+(to.p[0]-c.x)*k, c.y+(to.p[1]-c.y)*k, c.z+(to.p[2]-c.z)*k);
-        animate(Math.hypot(to.p[0]-c.x, to.p[2]-c.z), dt);
+        e.setPosition(c.x+(to.p.at(0)-c.x)*k, c.y+(to.p.at(1)-c.y)*k, c.z+(to.p.at(2)-c.z)*k);
+        animate(Math.hypot(to.p.at(0)-c.x, to.p.at(2)-c.z), dt);
         e.setEulerAngles(0, to.yaw, 0); e.setLocalScale(1, to.low ? 0.65 : 1, 1);
       }
     }
