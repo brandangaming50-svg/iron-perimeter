@@ -246,3 +246,56 @@ export function createVehicles(app, world) {
         const steerInput = (ctrl.right || ax > 0.2 ? 1 : 0) - (ctrl.left || ax < -0.2 ? 1 : 0);
 
         const maxSpeed = 25;
+                const accel = 18;
+        const brakePower = 26;
+        const friction = 7;
+
+        if (gasInput) {
+          v.speed = Math.min(maxSpeed, v.speed + accel * dt);
+        } else if (brakeInput) {
+          if (v.speed > 0.5) v.speed = Math.max(0, v.speed - brakePower * dt);
+          else v.speed = Math.max(-maxSpeed * 0.45, v.speed - accel * 0.8 * dt);
+        } else {
+          if (v.speed > 0) v.speed = Math.max(0, v.speed - friction * dt);
+          else if (v.speed < 0) v.speed = Math.min(0, v.speed + friction * dt);
+        }
+
+        if (Math.abs(v.speed) > 0.4) {
+          const dir = v.speed > 0 ? 1 : -1;
+          v.yaw -= steerInput * 105 * dir * dt;
+        }
+
+        const rad = v.yaw * Math.PI / 180;
+        const vx = Math.sin(rad) * v.speed * dt;
+        const vz = Math.cos(rad) * v.speed * dt;
+
+        const prevX = v.pos.at(0);
+        const prevZ = v.pos.at(2);
+        move(v.pos, Array.of(vx, 0, vz), 1.8, world.boxes);
+        if (Math.hypot(v.pos.at(0) - prevX, v.pos.at(2) - prevZ) < Math.hypot(vx, vz) * 0.5) {
+          v.speed *= 0.2;
+        }
+
+        player.pos.splice(0, 3, v.pos.at(0), v.pos.at(1), v.pos.at(2));
+
+        const seatForward = 0.15;
+        const seatLeft = -0.42;
+        camera.setPosition(
+          v.pos.at(0) + Math.sin(rad) * seatForward - Math.cos(rad) * seatLeft,
+          v.pos.at(1) + 1.32,
+          v.pos.at(2) + Math.cos(rad) * seatForward + Math.sin(rad) * seatLeft
+        );
+        camera.setEulerAngles(-3, v.yaw + 180, 0);
+      } else {
+        v.speed *= Math.pow(0.1, dt);
+      }
+
+      v.entity.setPosition(v.pos.at(0), v.pos.at(1), v.pos.at(2));
+      v.entity.setEulerAngles(0, v.yaw, 0);
+    }
+  }
+
+  return { update, list };
+}
+
+
