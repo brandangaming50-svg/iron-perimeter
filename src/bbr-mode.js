@@ -1,11 +1,13 @@
 import * as pc from 'playcanvas';
 import { mat, shape } from './world.js';
 import { BUGGIES, MAPS, applyBuggyStyle, openGarageModal } from './bbr-garage.js';
+import { createLocalLAN } from './local-lan.js';
 
 export function createBBRMode(app, camera) {
   const root = new pc.Entity();
   root.enabled = false;
   app.root.addChild(root);
+  const lan = createLocalLAN();
 
   const put = (type, pos, size, m, p = root) => shape(p, type, pos, size, m);
 
@@ -23,7 +25,6 @@ export function createBBRMode(app, camera) {
   const redMat = mat(0.92, 0.16, 0.14);
   const whiteMat = mat(0.96, 0.96, 0.96);
 
-  // Tropical Ocean, Foam & Island
   put('plane', Array.of(0, 0.02, 0), Array.of(850, 1, 850), oceanMat).render.castShadows = false;
   put('plane', Array.of(-20, 0.03, 0), Array.of(345, 1, 365), foamMat).render.castShadows = false;
   put('plane', Array.of(-25, 0.04, 0), Array.of(325, 1, 350), groundMat).render.castShadows = false;
@@ -33,7 +34,6 @@ export function createBBRMode(app, camera) {
     Array.of(-75, 115), Array.of(-115, 35), Array.of(-95, -55), Array.of(-25, -115), Array.of(55, -125)
   );
 
-  // Winding Sandy Road + Tire Tracks + Chevron Turn Arrows + Fence Posts
   for (let i = 0; i < trackPts.length; i++) {
     const a = trackPts.at(i), b = trackPts.at((i + 1) % trackPts.length);
     const mx = (a.at(0) + b.at(0)) / 2, mz = (a.at(1) + b.at(1)) / 2;
@@ -50,36 +50,27 @@ export function createBBRMode(app, camera) {
     put('cylinder', Array.of(b.at(0) * 1.15, 1.1, b.at(1) * 1.15), Array.of(0.25, 2.2, 0.25), woodMat);
   }
 
-  // Stone Arch Bridge & Tiki Hut
   put('box', Array.of(-30, 6.0, 100), Array.of(8, 12, 8), rockMat);
   put('box', Array.of(-30, 6.0, 144), Array.of(8, 12, 8), rockMat);
   put('box', Array.of(-30, 12.2, 122), Array.of(9, 3.2, 52), rockMat);
   put('box', Array.of(-30, 15.8, 122), Array.of(5.5, 4.0, 6.5), woodMat);
   put('cone', Array.of(-30, 19.0, 122), Array.of(8.5, 3.0, 8.5), groundMat);
 
-  // Twin Towering Waterfalls & Cliffs
   put('box', Array.of(-125, 16, 125), Array.of(46, 32, 42), rockMat);
   put('box', Array.of(-101, 15, 122), Array.of(2.0, 29, 13), fallMat);
   put('cylinder', Array.of(-96, 0.08, 122), Array.of(22, 0.1, 26), foamMat);
 
-  put('box', Array.of(135, 18, -135), Array.of(44, 36, 40), rockMat);
-  put('box', Array.of(113, 17, -135), Array.of(2.0, 33, 12), fallMat);
-  put('cylinder', Array.of(108, 0.08, -135), Array.of(20, 0.1, 24), foamMat);
-
-  // Pirate Galleon Ship in Ocean
   const ship = new pc.Entity(); ship.setLocalPosition(185, 0, 55); ship.setLocalEulerAngles(0, -30, 0); root.addChild(ship);
   put('box', Array.of(0, 2.6, 0), Array.of(12, 5.2, 36), woodMat, ship);
   put('box', Array.of(0, 6.0, -12), Array.of(11, 3.8, 11), woodMat, ship);
   put('cylinder', Array.of(0, 14, 2), Array.of(0.75, 24, 0.75), woodMat, ship);
   put('box', Array.of(0, 16, 2.6), Array.of(14, 8.5, 0.3), whiteMat, ship);
 
-  // Coconut Palm Trees & Barrels
   for (let i = 0; i < 42; i++) {
     const ang = (i / 42) * Math.PI * 2, rad = i % 2 === 0 ? 138 : 64;
     const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
     put('cylinder', Array.of(px, 3.4, pz), Array.of(0.62, 6.8, 0.62), woodMat);
     for (let f = 0; f < 6; f++) put('box', Array.of(px, 6.7, pz), Array.of(5.8, 0.2, 1.25), palmMat).setLocalEulerAngles(20, f * 30, 0);
-    if (i % 4 === 0) put('cylinder', Array.of(px + 2.5, 0.75, pz), Array.of(1.1, 1.5, 1.1), woodMat);
   }
   const coins = Array.of(), orbs = Array.of();
   for (let i = 0; i < trackPts.length; i++) {
@@ -94,9 +85,8 @@ export function createBBRMode(app, camera) {
     orbs.push({ e: o, x: ox, z: oz, cd: 0 });
   }
 
-  // Real Online Multiplayer Friends' Buggy Cars (No AI Bots!)
   const netCars = new Map();
-  const carColors = Array.of(Array.of(0.12, 0.45, 0.95), Array.of(0.98, 0.78, 0.1), Array.of(0.18, 0.82, 0.25), Array.of(0.72, 0.22, 0.92));
+  const carColors = Array.of(Array.of(0.12, 0.45, 0.95), Array.of(0.98, 0.78, 0.1), Array.of(0.18, 0.82, 0.25));
 
   function getNetCar(id, idx) {
     if (netCars.has(id)) return netCars.get(id);
@@ -115,7 +105,6 @@ export function createBBRMode(app, camera) {
     return entry;
   }
 
-  // Full-Screen Race HUD (Position, Lap, Speedometer, Garage, NOS & Minimap)
   const ui = document.createElement('div');
   Object.assign(ui.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '999', display: 'none', fontFamily: 'Impact, sans-serif' });
   document.body.appendChild(ui);
@@ -134,8 +123,13 @@ export function createBBRMode(app, camera) {
 
   const garageBtn = document.createElement('button');
   garageBtn.textContent = '🏎️ GARAGE';
-  Object.assign(garageBtn.style, { position: 'fixed', top: '14px', right: '76px', padding: '8px 14px', borderRadius: '10px', background: '#ff9800', color: '#000', fontWeight: 'bold', fontSize: '14px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
+  Object.assign(garageBtn.style, { position: 'fixed', top: '14px', right: '76px', padding: '8px 12px', borderRadius: '10px', background: '#ff9800', color: '#000', fontWeight: 'bold', fontSize: '13px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
   ui.appendChild(garageBtn);
+
+  const lanBtn = document.createElement('button');
+  lanBtn.textContent = '📡 OFFLINE 2P';
+  Object.assign(lanBtn.style, { position: 'fixed', top: '14px', right: '182px', padding: '8px 12px', borderRadius: '10px', background: '#00e5ff', color: '#000', fontWeight: 'bold', fontSize: '13px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
+  ui.appendChild(lanBtn);
 
   const nosBtn = document.createElement('button');
   nosBtn.textContent = 'NOS';
@@ -148,7 +142,7 @@ export function createBBRMode(app, camera) {
   ui.appendChild(mini);
   const mctx = mini.getContext('2d');
 
-  let nosCharge = 100, nosActive = 0, pWp = 0, pLap = 1, coinsGot = 0, raceTimer = 0, activeBuggy = null, finished = false;
+  let nosCharge = 100, nosActive = 0, pWp = 0, pLap = 1, coinsGot = 0, raceTimer = 0, activeBuggy = null, lastPlayer = null, lastVehicles = null, finished = false;
 
   function applyMapTheme(mapSpec) {
     groundMat.diffuse = new pc.Color(...mapSpec.ground); groundMat.update();
@@ -165,6 +159,14 @@ export function createBBRMode(app, camera) {
     });
   });
 
+  lanBtn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    lan.openOfflineLobby(slot => {
+      if (lastPlayer && lastVehicles) reset(lastPlayer, lastVehicles, slot);
+      showBanner('📡 OFFLINE 2P CONNECTED!');
+    });
+  });
+
   nosBtn.addEventListener('pointerdown', e => {
     e.stopPropagation();
     if (nosCharge >= 35) { nosActive = 2.0; nosCharge = Math.max(0, nosCharge - 50); }
@@ -176,6 +178,7 @@ export function createBBRMode(app, camera) {
   }
 
   function reset(player, vehicles, slotIndex = 0) {
+    lastPlayer = player; lastVehicles = vehicles;
     pWp = 0; pLap = 1; coinsGot = 0; raceTimer = 0; nosCharge = 100; nosActive = 0; finished = false; pupBanner.style.opacity = '0';
     camera.camera.rect = new pc.Vec4(0, 0, 1, 1);
 
@@ -227,9 +230,13 @@ export function createBBRMode(app, camera) {
       }
     }
 
-    // Sync Online Multiplayer Friends' Buggies on Full-Screen Track
+    // Send & Receive Offline Hotspot LAN Car Position
+    const score = pLap * 100 + pWp;
+    if (lan.isConnected()) lan.sendCar(v.pos, v.yaw, score);
+    const allPeers = lan.isConnected() ? lan.getRemoteRacers() : remotePlayers;
+
     const activeIds = new Set();
-    remotePlayers.forEach((rp, idx) => {
+    allPeers.forEach((rp, idx) => {
       activeIds.add(rp.id);
       const rc = getNetCar(rp.id, idx);
       rc.e.enabled = true;
@@ -240,9 +247,9 @@ export function createBBRMode(app, camera) {
     });
     for (const [id, rc] of netCars) if (!activeIds.has(id)) { rc.e.destroy(); netCars.delete(id); }
 
-    const totalRacers = 1 + remotePlayers.length;
+    const totalRacers = 1 + allPeers.length;
     let rank = 1;
-    for (const rp of remotePlayers) if ((rp.raceScore || 0) > (pLap * 100 + pWp)) rank++;
+    for (const rp of allPeers) if ((rp.raceScore || 0) > score) rank++;
 
     const kmh = Math.round(Math.abs(v.speed) * 3.6);
     hudTop.innerHTML = `POS. <span style="color:#ffeb3b;font-size:30px">${rank}/${totalRacers}</span> &nbsp; LAP ${Math.min(2, pLap)}/2 &nbsp; 🪙 ${coinsGot} &nbsp; ⏱ ${raceTimer.toFixed(1)}s`;
