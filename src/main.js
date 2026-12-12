@@ -1,3 +1,4 @@
+```javascript
 import * as pc from 'playcanvas';
 import { App } from '@capacitor/app';
 import { GRAPHICS } from './config.js';
@@ -7,6 +8,7 @@ import { createInput } from './input.js';
 import { createWeapons } from './weapons.js';
 import { createVehicles } from './vehicle.js';
 import { createEnemies } from './enemies.js';
+import { createBBRMode } from './bbr-mode.js';
 import { setupPause } from './pause.js';
 import { sound } from './sound.js';
 import { setupNet } from './net.js';
@@ -30,6 +32,7 @@ const camera = new pc.Entity();
 camera.addComponent('camera', { clearColor: new pc.Color(0.65, 0.75, 0.85), fov: 72, nearClip: 0.05, farClip: 800 });
 app.root.addChild(camera);
 
+const bbr = createBBRMode(app, camera);
 const input = createInput(canvas);
 const hooks = {};
 const weapons = createWeapons(app, camera, world, hooks);
@@ -48,8 +51,11 @@ const pause = setupPause({ input, player, applyQuality });
 function start() {
   applyQuality($('gfx').value);
   const selectedMode = player.online ? 'survival' : ($('mode')?.value || 'free');
-  player.mode = selectedMode;
-  world.setMode(selectedMode);
+  player.mode = selectedMode === 'bbr' ? 'racing' : selectedMode;
+  player.isBBR = selectedMode === 'bbr';
+
+  world.setMode(selectedMode === 'bbr' ? 'bbr' : selectedMode);
+  bbr.setActive(selectedMode === 'bbr');
 
   player.paused = false;
   input.lock(false);
@@ -65,27 +71,20 @@ function start() {
   $('hud').hidden = false;
   playing = true;
 
-  if (selectedMode === 'racing' && vehicles.list.length > 0) {
-    cpIndex = 0;
-    lap = 1;
-    raceTime = 0;
+  if (selectedMode === 'bbr' && vehicles.list.length > 0) {
+    bbr.reset(player, vehicles);
+  } else if (selectedMode === 'racing' && vehicles.list.length > 0) {
+    cpIndex = 0; lap = 1; raceTime = 0;
     world.cpEntities.forEach((e, i) => e.render.material = i === 0 ? world.cpActiveMat : world.cpMat);
     const buggy = vehicles.list.at(2) || vehicles.list.at(0);
-    buggy.pos.splice(0, 3, 144, 0, -10);
-    buggy.yaw = 0;
-    buggy.speed = 0;
-    player.pos.splice(0, 3, 144, 0, -10);
-    player.vehicle = buggy;
-    buggy.driver = player;
+    buggy.pos.splice(0, 3, 144, 0, -10); buggy.yaw = 0; buggy.speed = 0;
+    player.pos.splice(0, 3, 144, 0, -10); player.vehicle = buggy; buggy.driver = player;
   } else if (!player.online) {
     if (player.vehicle) { player.vehicle.driver = null; player.vehicle = null; }
     player.pos.splice(0, 3, 0, 0, 20);
   }
 
-  setTimeout(() => {
-    player.paused = false;
-    $('pause').hidden = true;
-  }, 150);
+  setTimeout(() => { player.paused = false; $('pause').hidden = true; }, 150);
   document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {});
 }
 $('play').onclick = start;
@@ -97,7 +96,9 @@ app.on('update', dt => {
     vehicles.update(dt, input, player, camera);
     sound.carAudio(!!player.vehicle, player.mode === 'racing', player.vehicle?.speed || 0);
 
-    if (player.mode !== 'racing') {
+    if (player.isBBR) {
+      bbr.update(dt, player);
+    } else if (player.mode !== 'racing') {
       enemies.update(dt, player, playing);
     }
 
@@ -105,22 +106,15 @@ app.on('update', dt => {
       const k = 0.18 * input.sens * (input.aim ? 0.5 : 1);
       player.yaw -= input.lookX * k;
       player.pitch = Math.max(-85, Math.min(85, player.pitch - input.lookY * k));
-      input.lookX = 0;
-      input.lookY = 0;
+      input.lookX = 0; input.lookY = 0;
 
       const crouched = input.crouch || (player.low && world.boxes.some(b => overlaps(body(player.pos, 1.8), b)));
       player.low = crouched;
-      const axes = input.axes();
-      const x = axes.at(0);
-      const y = axes.at(1);
-      const r = player.yaw * Math.PI / 180;
+      const axes = input.axes(), x = axes.at(0), y = axes.at(1), r = player.yaw * Math.PI / 180;
       const speed = crouched ? 2.5 : input.aim ? 3 : (input.sprint && y > 0) || y > 0.9 ? 7.5 : 4.8;
       const wasGrounded = player.grounded;
 
-      if (input.jump && player.grounded) {
-        player.vy = 6;
-        sound.play('jump');
-      }
+      if (input.jump && player.grounded) { player.vy = 6; sound.play('jump'); }
       input.jump = false;
 
       player.vy -= 16 * dt;
@@ -136,27 +130,24 @@ app.on('update', dt => {
       camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
       camera.setEulerAngles(player.pitch, player.yaw, 0);
     } else {
-      input.lookX = 0;
-      input.lookY = 0;
-      input.fire = false;
-      camera.camera.fov = 75;
+      input.lookX = 0; input.lookY = 0; input.fire = false;
       const kmh = Math.round(Math.abs(player.vehicle.speed) * 3.6);
 
-      if (player.mode === 'racing') {
+      if (player.isBBR) {
+        $('info').textContent = '';
+      } else if (player.mode === 'racing') {
+        camera.camera.fov = 75;
         raceTime += dt;
         const cp = world.checkpoints.at(cpIndex);
         if (Math.hypot(player.pos.at(0) - cp.at(0), player.pos.at(2) - cp.at(1)) < 16) {
           world.cpEntities.at(cpIndex).render.material = world.cpMat;
-          cpIndex++;
-          sound.play('spawn');
-          if (cpIndex >= world.checkpoints.length) {
-            cpIndex = 0;
-            lap++;
-          }
+          cpIndex++; sound.play('spawn');
+          if (cpIndex >= world.checkpoints.length) { cpIndex = 0; lap++; }
           world.cpEntities.at(cpIndex).render.material = world.cpActiveMat;
         }
         $('info').textContent = `BEACH RACE | LAP ${lap} | CP ${cpIndex}/${world.checkpoints.length} | ${raceTime.toFixed(1)}s | ${kmh} KM/H`;
       } else {
+        camera.camera.fov = 75;
         $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
       }
     }
