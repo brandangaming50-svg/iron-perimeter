@@ -10,8 +10,8 @@ const BOT_SPAWNS = Array.of(
   Array.of(65, -60), Array.of(-65, -65), Array.of(70, 65), Array.of(-75, 65),
   Array.of(0, -95), Array.of(0, 95), Array.of(110, 0), Array.of(-110, 0)
 );
-
-export function createGame(emit, coop = false) {
+createGame(emit, coop = false) 
+{
   const players = new Map();
   let playing = false, wave = 1, lastTick = 0;
 
