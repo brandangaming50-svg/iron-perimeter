@@ -60,6 +60,10 @@ export function createBBRMode(app, camera) {
   put('box', Array.of(-101, 15, 122), Array.of(2.0, 29, 13), fallMat);
   put('cylinder', Array.of(-96, 0.08, 122), Array.of(22, 0.1, 26), foamMat);
 
+  put('box', Array.of(135, 18, -135), Array.of(44, 36, 40), rockMat);
+  put('box', Array.of(113, 17, -135), Array.of(2.0, 33, 12), fallMat);
+  put('cylinder', Array.of(108, 0.08, -135), Array.of(20, 0.1, 24), foamMat);
+
   const ship = new pc.Entity(); ship.setLocalPosition(185, 0, 55); ship.setLocalEulerAngles(0, -30, 0); root.addChild(ship);
   put('box', Array.of(0, 2.6, 0), Array.of(12, 5.2, 36), woodMat, ship);
   put('box', Array.of(0, 6.0, -12), Array.of(11, 3.8, 11), woodMat, ship);
@@ -110,7 +114,7 @@ export function createBBRMode(app, camera) {
   document.body.appendChild(ui);
 
   const hudTop = document.createElement('div');
-  Object.assign(hudTop.style, { position: 'fixed', top: '14px', left: '18px', color: '#fff', fontSize: '21px', textShadow: '2px 2px 0 #000' });
+  Object.assign(hudTop.style, { position: 'fixed', top: '14px', left: '18px', color: '#fff', fontSize: '20px', textShadow: '2px 2px 0 #000' });
   ui.appendChild(hudTop);
 
   const speedBox = document.createElement('div');
@@ -128,7 +132,7 @@ export function createBBRMode(app, camera) {
 
   const lanBtn = document.createElement('button');
   lanBtn.textContent = '📡 OFFLINE 2P';
-  Object.assign(lanBtn.style, { position: 'fixed', top: '14px', right: '182px', padding: '8px 12px', borderRadius: '10px', background: '#00e5ff', color: '#000', fontWeight: 'bold', fontSize: '13px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
+  Object.assign(lanBtn.style, { position: 'fixed', top: '14px', right: '176px', padding: '8px 12px', borderRadius: '10px', background: '#00e5ff', color: '#000', fontWeight: 'bold', fontSize: '13px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
   ui.appendChild(lanBtn);
 
   const nosBtn = document.createElement('button');
@@ -163,7 +167,7 @@ export function createBBRMode(app, camera) {
     e.stopPropagation();
     lan.openOfflineLobby(slot => {
       if (lastPlayer && lastVehicles) reset(lastPlayer, lastVehicles, slot);
-      showBanner('📡 OFFLINE 2P CONNECTED!');
+      showBanner('📡 OFFLINE HOTSPOT 2P CONNECTED!');
     });
   });
 
@@ -230,10 +234,10 @@ export function createBBRMode(app, camera) {
       }
     }
 
-    // Send & Receive Offline Hotspot LAN Car Position
     const score = pLap * 100 + pWp;
     if (lan.isConnected()) lan.sendCar(v.pos, v.yaw, score);
     const allPeers = lan.isConnected() ? lan.getRemoteRacers() : remotePlayers;
+    const modeTag = lan.isConnected() ? '📡 LAN' : player.online ? '🌐 ONLINE' : '🏝️ SOLO';
 
     const activeIds = new Set();
     allPeers.forEach((rp, idx) => {
@@ -252,7 +256,7 @@ export function createBBRMode(app, camera) {
     for (const rp of allPeers) if ((rp.raceScore || 0) > score) rank++;
 
     const kmh = Math.round(Math.abs(v.speed) * 3.6);
-    hudTop.innerHTML = `POS. <span style="color:#ffeb3b;font-size:30px">${rank}/${totalRacers}</span> &nbsp; LAP ${Math.min(2, pLap)}/2 &nbsp; 🪙 ${coinsGot} &nbsp; ⏱ ${raceTimer.toFixed(1)}s`;
+    hudTop.innerHTML = `${modeTag} | POS <span style="color:#ffeb3b;font-size:28px">${rank}/${totalRacers}</span> | LAP ${Math.min(2, pLap)}/2 | 🪙${coinsGot}`;
     speedBox.innerHTML = `<span style="font-size:34px;color:#00e5ff">${kmh}</span> <span style="font-size:14px">KM/H</span>`;
 
     mctx.clearRect(0, 0, 110, 110);
