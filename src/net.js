@@ -5,7 +5,7 @@ import { createSoldier } from './soldier.js';
 export function setupNet({ app, world, player, input, weapons, hooks, start, pause }) {
   const $ = id => document.getElementById(id);
   const others = new Map();
-  $('server').value = localStorage.getItem('server') || '';
+  $('server').value = localStorage.getItem('server') || 'wss://https://onrender.com';
   $('server').onchange = () => localStorage.setItem('server', $('server').value);
   let room, leaving = false, life = 0, started = false, timer = 0;
   function onState(s) {
