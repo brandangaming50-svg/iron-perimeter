@@ -17,20 +17,30 @@ input, select, button { font-size: 16px; }
 <pre id="err" style="position:fixed;top:10px;left:10px;right:10px;z-index:10000;background:rgba(0,0,0,0.85);color:#ff5252;padding:12px;border-radius:8px;white-space:pre-wrap;" hidden></pre>
 <script>
 let pct = 15;
+const closeLoader = () => {
+  clearInterval(iv);
+  const l = document.getElementById('loader');
+  if (l) { l.style.opacity = '0'; setTimeout(() => l.remove(), 400); }
+};
 const iv = setInterval(() => {
+  const bar = document.getElementById('bar-fill');
+  const txt = document.getElementById('load-txt');
+  if (!bar) { clearInterval(iv); return; }
   if (window.gameLoaded) {
-    document.getElementById('bar-fill').style.width = '100%';
-    document.getElementById('load-txt').textContent = 'Ready!';
-    clearInterval(iv);
-    setTimeout(() => { const l = document.getElementById('loader'); if(l){ l.style.opacity = '0'; setTimeout(() => l.remove(), 500); } }, 350);
+    bar.style.width = '100%';
+    if (txt) txt.textContent = 'Ready!';
+    setTimeout(closeLoader, 300);
   } else if (pct < 90) {
     pct += 12;
-    document.getElementById('bar-fill').style.width = pct + '%';
+    bar.style.width = pct + '%';
   }
 }, 250);
-// 6 സെക്കൻഡിൽ കൂടുതൽ ലോഡിംഗ് നിന്നാൽ തനിയെ മെനു തുറക്കാനും എറർ കാണിക്കാനും:
-setTimeout(() => { if (!window.gameLoaded) { const l = document.getElementById('loader'); if(l) l.remove(); } }, 6000);
-const fail = t => { const e = document.getElementById('err'); e.hidden = false; e.textContent = 'Error:\n' + t; const l = document.getElementById('loader'); if(l) l.remove(); };
+setTimeout(closeLoader, 5000);
+const fail = t => {
+  closeLoader();
+  const e = document.getElementById('err');
+  if (e) { e.hidden = false; e.textContent = 'Error:\n' + t; }
+};
 addEventListener('error', e => fail(e.message || 'File error'), true);
 addEventListener('unhandledrejection', e => fail(String(e.reason)));
 </script>
