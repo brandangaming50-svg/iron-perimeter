@@ -202,3 +202,69 @@ export function createVehicles(app, world) {
         player.yaw = v.yaw; player.pitch = 0; v.driver = null; player.vehicle = null;
         stopEngineSound();
       } else if (nearest && !nearest.driver) {
+                player.vehicle = nearest; nearest.driver = player; player.yaw = nearest.yaw; player.pitch = 0;
+        btnLights.textContent = nearest.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
+        startEngineSound();
+      }
+    }
+
+    for (const v of list) {
+      if (v.driver === player) {
+        if (toggleLights) {
+          toggleLights = false; v.lightsOn = !v.lightsOn; v.mesh.spot.enabled = v.lightsOn;
+          const m = v.lightsOn ? v.mesh.lightOnMat : v.mesh.lightOffMat;
+          v.mesh.hl1.render.material = m; v.mesh.hl2.render.material = m;
+          btnLights.textContent = v.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
+          btnLights.style.background = v.lightsOn ? '#fdd835' : 'rgba(20,25,30,0.75)';
+          btnLights.style.color = v.lightsOn ? '#000' : '#fff';
+        }
+
+        const axes = input.axes(), ax = axes.at(0), ay = axes.at(1);
+        const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
+        const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
+        const steerInput = (ctrl.right || ax > 0.2 ? 1 : 0) - (ctrl.left || ax < -0.2 ? 1 : 0);
+
+        const maxSpeed = 26, accel = 19, brakePower = 28, friction = 7;
+        if (gasInput) v.speed = Math.min(maxSpeed, v.speed + accel * dt);
+        else if (brakeInput) v.speed = v.speed > 0.5 ? Math.max(0, v.speed - brakePower * dt) : Math.max(-maxSpeed * 0.45, v.speed - accel * 0.8 * dt);
+        else v.speed = v.speed > 0 ? Math.max(0, v.speed - friction * dt) : Math.min(0, v.speed + friction * dt);
+
+        v.steerAngle += (steerInput * 55 - v.steerAngle) * Math.min(1, 10 * dt);
+        v.mesh.steerPivot.setLocalEulerAngles(65, -v.steerAngle, 0);
+
+        if (Math.abs(v.speed) > 0.4) v.yaw -= steerInput * 105 * (v.speed > 0 ? 1 : -1) * dt;
+
+        const rad = v.yaw * Math.PI / 180, vx = Math.sin(rad) * v.speed * dt, vz = Math.cos(rad) * v.speed * dt;
+        const prevX = v.pos.at(0), prevZ = v.pos.at(2);
+        move(v.pos, Array.of(vx, 0, vz), 1.8, world.boxes);
+        if (Math.hypot(v.pos.at(0) - prevX, v.pos.at(2) - prevZ) < Math.hypot(vx, vz) * 0.5) v.speed *= 0.2;
+
+        if (world.targets && Math.abs(v.speed) > 5) {
+          for (const t of world.targets) {
+            if (t.hp > 0) {
+              const tPos = t.entity.getPosition();
+              if (Math.hypot(tPos.x - v.pos.at(0), tPos.z - v.pos.at(2)) < 2.3) {
+                t.hp = 0; t.entity.setLocalEulerAngles(85, v.yaw, 0); t.entity.setPosition(tPos.x, 0.2, tPos.z); playHorn();
+              }
+            }
+          }
+        }
+
+        updateEngineSound(v.speed, maxSpeed);
+        player.pos.splice(0, 3, v.pos.at(0), v.pos.at(1), v.pos.at(2));
+
+        camera.setPosition(
+          v.pos.at(0) + Math.sin(rad) * 0.28 + Math.cos(rad) * 0.35,
+          v.pos.at(1) + 1.34,
+          v.pos.at(2) + Math.cos(rad) * 0.28 - Math.sin(rad) * 0.35
+        );
+        camera.setEulerAngles(-4, v.yaw + 180, 0);
+      } else {
+        v.speed *= Math.pow(0.1, dt);
+      }
+      v.entity.setPosition(v.pos.at(0), v.pos.at(1), v.pos.at(2));
+      v.entity.setEulerAngles(0, v.yaw, 0);
+    }
+  }
+  return { update, list };
+}
