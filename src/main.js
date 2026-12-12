@@ -99,3 +99,4 @@ sound.bind();
 App.addListener('backButton', () => pause.back(() => App.exitApp()));
 app.start();
 window.gameLoaded = true;
+
