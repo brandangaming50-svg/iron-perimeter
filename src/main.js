@@ -35,7 +35,7 @@ const bbr = createBBRMode(app, camera);
 const input = createInput(canvas);
 const hooks = {};
 const weapons = createWeapons(app, camera, world, hooks);
-pos: Array.of(0, 0, 20),
+const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100, paused: false, mode: 'free' };
 let playing = false, cpIndex = 0, lap = 1, raceTime = 0;
 
 function applyQuality(name) {
