@@ -297,5 +297,3 @@ export function createVehicles(app, world) {
 
   return { update, list };
 }
-
-
