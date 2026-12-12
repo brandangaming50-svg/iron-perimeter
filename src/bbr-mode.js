@@ -1,5 +1,6 @@
 import * as pc from 'playcanvas';
 import { mat, shape } from './world.js';
+import { BUGGIES, MAPS, applyBuggyStyle, openGarageModal } from './bbr-garage.js';
 
 export function createBBRMode(app, camera) {
   const root = new pc.Entity();
@@ -10,9 +11,9 @@ export function createBBRMode(app, camera) {
 
   const oceanMat = mat(0.03, 0.56, 0.88); oceanMat.gloss = 0.92; oceanMat.update();
   const foamMat = mat(0.90, 0.98, 1.0);
-  const sandMat = mat(0.96, 0.82, 0.48);
+  const groundMat = mat(0.96, 0.82, 0.48);
   const trackMat = mat(0.89, 0.72, 0.38);
-  const tireMat = mat(0.76, 0.58, 0.28);
+  const tireMat = mat(0.65, 0.50, 0.25);
   const rockMat = mat(0.46, 0.44, 0.42);
   const woodMat = mat(0.45, 0.26, 0.12);
   const palmMat = mat(0.13, 0.64, 0.14);
@@ -22,17 +23,17 @@ export function createBBRMode(app, camera) {
   const redMat = mat(0.92, 0.16, 0.14);
   const whiteMat = mat(0.96, 0.96, 0.96);
 
-  // Tropical Ocean, Shoreline Foam & Golden Beach Island
+  // Tropical Ocean, Foam & Island
   put('plane', Array.of(0, 0.02, 0), Array.of(850, 1, 850), oceanMat).render.castShadows = false;
   put('plane', Array.of(-20, 0.03, 0), Array.of(345, 1, 365), foamMat).render.castShadows = false;
-  put('plane', Array.of(-25, 0.04, 0), Array.of(325, 1, 350), sandMat).render.castShadows = false;
+  put('plane', Array.of(-25, 0.04, 0), Array.of(325, 1, 350), groundMat).render.castShadows = false;
 
   const trackPts = Array.of(
     Array.of(95, -90), Array.of(105, 0), Array.of(95, 95), Array.of(15, 130),
     Array.of(-75, 115), Array.of(-115, 35), Array.of(-95, -55), Array.of(-25, -115), Array.of(55, -125)
   );
 
-  // Winding Sandy Road + Tire Tracks + Red/White Chevron Arrows + Wooden Fences
+  // Winding Sandy Road + Tire Tracks + Chevron Turn Arrows + Fence Posts
   for (let i = 0; i < trackPts.length; i++) {
     const a = trackPts.at(i), b = trackPts.at((i + 1) % trackPts.length);
     const mx = (a.at(0) + b.at(0)) / 2, mz = (a.at(1) + b.at(1)) / 2;
@@ -44,40 +45,41 @@ export function createBBRMode(app, camera) {
     const ruts = put('plane', Array.of(mx, 0.055, mz), Array.of(9, 1, len), tireMat);
     ruts.setLocalEulerAngles(0, ang, 0); ruts.render.castShadows = false;
 
-    // Chevron Turn Arrow Signs & Wooden Fence Posts
     const sign = put('box', Array.of(b.at(0) * 1.15, 2.3, b.at(1) * 1.15), Array.of(2.8, 1.6, 0.25), i % 2 === 0 ? redMat : whiteMat);
     sign.setLocalEulerAngles(0, ang + 90, 0);
     put('cylinder', Array.of(b.at(0) * 1.15, 1.1, b.at(1) * 1.15), Array.of(0.25, 2.2, 0.25), woodMat);
   }
 
-  // Stone Arch Bridge & Tiki Hut on Top (North Straight)
+  // Stone Arch Bridge & Tiki Hut
   put('box', Array.of(-30, 6.0, 100), Array.of(8, 12, 8), rockMat);
   put('box', Array.of(-30, 6.0, 144), Array.of(8, 12, 8), rockMat);
   put('box', Array.of(-30, 12.2, 122), Array.of(9, 3.2, 52), rockMat);
   put('box', Array.of(-30, 15.8, 122), Array.of(5.5, 4.0, 6.5), woodMat);
-  put('cone', Array.of(-30, 19.0, 122), Array.of(8.5, 3.0, 8.5), sandMat);
+  put('cone', Array.of(-30, 19.0, 122), Array.of(8.5, 3.0, 8.5), groundMat);
 
-  // Cliff Mountain & Animated Waterfall
-  put('box', Array.of(-125, 15, 125), Array.of(44, 30, 40), rockMat);
-  put('box', Array.of(-102, 14, 122), Array.of(1.8, 27, 12), fallMat);
-  put('cylinder', Array.of(-97, 0.08, 122), Array.of(20, 0.1, 24), foamMat);
+  // Twin Towering Waterfalls & Cliffs
+  put('box', Array.of(-125, 16, 125), Array.of(46, 32, 42), rockMat);
+  put('box', Array.of(-101, 15, 122), Array.of(2.0, 29, 13), fallMat);
+  put('cylinder', Array.of(-96, 0.08, 122), Array.of(22, 0.1, 26), foamMat);
 
-  // Pirate Galleon Ship in Ocean (Right Beach Side)
+  put('box', Array.of(135, 18, -135), Array.of(44, 36, 40), rockMat);
+  put('box', Array.of(113, 17, -135), Array.of(2.0, 33, 12), fallMat);
+  put('cylinder', Array.of(108, 0.08, -135), Array.of(20, 0.1, 24), foamMat);
+
+  // Pirate Galleon Ship in Ocean
   const ship = new pc.Entity(); ship.setLocalPosition(185, 0, 55); ship.setLocalEulerAngles(0, -30, 0); root.addChild(ship);
   put('box', Array.of(0, 2.6, 0), Array.of(12, 5.2, 36), woodMat, ship);
   put('box', Array.of(0, 6.0, -12), Array.of(11, 3.8, 11), woodMat, ship);
   put('cylinder', Array.of(0, 14, 2), Array.of(0.75, 24, 0.75), woodMat, ship);
-  put('cylinder', Array.of(0, 12, -9), Array.of(0.65, 20, 0.65), woodMat, ship);
   put('box', Array.of(0, 16, 2.6), Array.of(14, 8.5, 0.3), whiteMat, ship);
-  put('box', Array.of(0, 25, 2), Array.of(3.8, 2.4, 0.2), mat(0.08, 0.08, 0.1), ship);
 
-  // Wooden Barrels & Curved Coconut Palm Trees
-  for (let i = 0; i < 40; i++) {
-    const ang = (i / 40) * Math.PI * 2, rad = i % 2 === 0 ? 138 : 64;
+  // Coconut Palm Trees & Barrels
+  for (let i = 0; i < 42; i++) {
+    const ang = (i / 42) * Math.PI * 2, rad = i % 2 === 0 ? 138 : 64;
     const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
     put('cylinder', Array.of(px, 3.4, pz), Array.of(0.62, 6.8, 0.62), woodMat);
     for (let f = 0; f < 6; f++) put('box', Array.of(px, 6.7, pz), Array.of(5.8, 0.2, 1.25), palmMat).setLocalEulerAngles(20, f * 30, 0);
-    if (i % 4 === 0) put('cylinder', Array.of(px + 2.5, 0.75, pz), Array.of(1.1, 1.5, 1.1), woodMat); // Beach Barrel
+    if (i % 4 === 0) put('cylinder', Array.of(px + 2.5, 0.75, pz), Array.of(1.1, 1.5, 1.1), woodMat);
   }
   const coins = Array.of(), orbs = Array.of();
   for (let i = 0; i < trackPts.length; i++) {
@@ -92,6 +94,7 @@ export function createBBRMode(app, camera) {
     orbs.push({ e: o, x: ox, z: oz, cd: 0 });
   }
 
+  // Real Online Multiplayer Friends' Buggy Cars (No AI Bots!)
   const netCars = new Map();
   const carColors = Array.of(Array.of(0.12, 0.45, 0.95), Array.of(0.98, 0.78, 0.1), Array.of(0.18, 0.82, 0.25), Array.of(0.72, 0.22, 0.92));
 
@@ -112,45 +115,77 @@ export function createBBRMode(app, camera) {
     return entry;
   }
 
+  // Full-Screen Race HUD (Position, Lap, Speedometer, Garage, NOS & Minimap)
   const ui = document.createElement('div');
   Object.assign(ui.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '999', display: 'none', fontFamily: 'Impact, sans-serif' });
   document.body.appendChild(ui);
 
   const hudTop = document.createElement('div');
-  Object.assign(hudTop.style, { position: 'fixed', top: '14px', left: '18px', color: '#fff', fontSize: '22px', textShadow: '2px 2px 0 #000' });
+  Object.assign(hudTop.style, { position: 'fixed', top: '14px', left: '18px', color: '#fff', fontSize: '21px', textShadow: '2px 2px 0 #000' });
   ui.appendChild(hudTop);
 
+  const speedBox = document.createElement('div');
+  Object.assign(speedBox.style, { position: 'fixed', bottom: '115px', right: '24px', color: '#fff', fontSize: '24px', textShadow: '2px 2px 0 #000', textAlign: 'right' });
+  ui.appendChild(speedBox);
+
   const pupBanner = document.createElement('div');
-  Object.assign(pupBanner.style, { position: 'fixed', top: '18%', left: '50%', transform: 'translateX(-50%)', color: '#ffeb3b', fontSize: '28px', textShadow: '2px 2px 0 #000', opacity: '0', transition: 'opacity 0.2s' });
+  Object.assign(pupBanner.style, { position: 'fixed', top: '18%', left: '50%', transform: 'translateX(-50%)', color: '#ffeb3b', fontSize: '28px', textShadow: '2px 2px 0 #000', opacity: '0', transition: 'opacity 0.2s', textAlign: 'center' });
   ui.appendChild(pupBanner);
 
-  // NOS Bottle Button placed cleanly above Brake/Gas
+  const garageBtn = document.createElement('button');
+  garageBtn.textContent = '🏎️ GARAGE';
+  Object.assign(garageBtn.style, { position: 'fixed', top: '14px', right: '76px', padding: '8px 14px', borderRadius: '10px', background: '#ff9800', color: '#000', fontWeight: 'bold', fontSize: '14px', border: '2px solid #fff', pointerEvents: 'auto', cursor: 'pointer' });
+  ui.appendChild(garageBtn);
+
   const nosBtn = document.createElement('button');
   nosBtn.textContent = 'NOS';
   Object.assign(nosBtn.style, { position: 'fixed', bottom: '115px', right: '112px', width: '74px', height: '74px', borderRadius: '50%', background: 'radial-gradient(#00e5ff, #0277bd)', color: '#fff', fontWeight: 'bold', fontSize: '18px', border: '3px solid #fff', pointerEvents: 'auto', boxShadow: '0 0 18px #00e5ff' });
   ui.appendChild(nosBtn);
 
-  // Fixed Size Minimap Canvas (110x110px)
   const mini = document.createElement('canvas');
   mini.width = 110; mini.height = 110;
-  Object.assign(mini.style, { position: 'fixed', top: '76px', right: '18px', width: '110px', height: '110px', background: 'rgba(0,0,0,0.45)', borderRadius: '14px', border: '2px solid rgba(255,255,255,0.6)', zIndex: '1000' });
+  Object.assign(mini.style, { position: 'fixed', top: '65px', right: '18px', width: '110px', height: '110px', background: 'rgba(0,0,0,0.45)', borderRadius: '14px', border: '2px solid rgba(255,255,255,0.6)', zIndex: '1000' });
   ui.appendChild(mini);
   const mctx = mini.getContext('2d');
 
-  let nosCharge = 100, nosActive = 0, pWp = 0, pLap = 1, coinsGot = 0, raceTimer = 0;
+  let nosCharge = 100, nosActive = 0, pWp = 0, pLap = 1, coinsGot = 0, raceTimer = 0, activeBuggy = null, finished = false;
+
+  function applyMapTheme(mapSpec) {
+    groundMat.diffuse = new pc.Color(...mapSpec.ground); groundMat.update();
+    trackMat.diffuse = new pc.Color(...mapSpec.track); trackMat.update();
+    app.scene.fog.color = new pc.Color(...mapSpec.sky);
+  }
+
+  garageBtn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    openGarageModal((buggySpec, mapSpec) => {
+      if (activeBuggy) applyBuggyStyle(activeBuggy.entity, activeBuggy.mesh, buggySpec);
+      applyMapTheme(mapSpec);
+      showBanner(`🔥 ${buggySpec.name.toUpperCase()}!`);
+    });
+  });
+
   nosBtn.addEventListener('pointerdown', e => {
     e.stopPropagation();
     if (nosCharge >= 35) { nosActive = 2.0; nosCharge = Math.max(0, nosCharge - 50); }
   });
 
-  function showBanner(txt) {
-    pupBanner.textContent = txt; pupBanner.style.opacity = '1';
-    setTimeout(() => pupBanner.style.opacity = '0', 1200);
+  function showBanner(txt, persist = false) {
+    pupBanner.innerHTML = txt; pupBanner.style.opacity = '1';
+    if (!persist) setTimeout(() => pupBanner.style.opacity = '0', 1200);
   }
 
   function reset(player, vehicles, slotIndex = 0) {
-    pWp = 0; pLap = 1; coinsGot = 0; raceTimer = 0; nosCharge = 100; nosActive = 0;
+    pWp = 0; pLap = 1; coinsGot = 0; raceTimer = 0; nosCharge = 100; nosActive = 0; finished = false; pupBanner.style.opacity = '0';
+    camera.camera.rect = new pc.Vec4(0, 0, 1, 1);
+
     const buggy = vehicles.list.at(2) || vehicles.list.at(0);
+    activeBuggy = buggy;
+    const bIdx = +(localStorage.getItem('bbr_buggy') || 0);
+    const mIdx = +(localStorage.getItem('bbr_map') || 0);
+    applyBuggyStyle(buggy.entity, buggy.mesh, BUGGIES.at(bIdx) || BUGGIES.at(0));
+    applyMapTheme(MAPS.at(mIdx) || MAPS.at(0));
+
     const sx = 95 + (slotIndex % 2 === 0 ? -4 : 4);
     const sz = -90 - Math.floor(slotIndex / 2) * 7;
     buggy.pos.splice(0, 3, sx, 0, sz); buggy.yaw = 0; buggy.speed = 0;
@@ -159,7 +194,7 @@ export function createBBRMode(app, camera) {
 
   function update(dt, player, remotePlayers = Array.of()) {
     if (!root.enabled || !player.vehicle) return;
-    raceTimer += dt;
+    if (!finished) raceTimer += dt;
     const v = player.vehicle;
 
     v.nos = nosActive > 0;
@@ -181,9 +216,18 @@ export function createBBRMode(app, camera) {
     const targetPt = trackPts.at(pWp);
     if (Math.hypot(v.pos.at(0) - targetPt.at(0), v.pos.at(2) - targetPt.at(1)) < 24) {
       pWp++;
-      if (pWp >= trackPts.length) { pWp = 0; pLap++; showBanner(`LAP ${pLap}!`); }
+      if (pWp >= trackPts.length) {
+        pWp = 0; pLap++;
+        if (pLap > 2 && !finished) {
+          finished = true;
+          showBanner(`🏆 RACE FINISHED!<br><span style="font-size:18px">Time: ${raceTimer.toFixed(1)}s</span>`, true);
+        } else if (!finished) {
+          showBanner(`LAP ${pLap}/2!`);
+        }
+      }
     }
 
+    // Sync Online Multiplayer Friends' Buggies on Full-Screen Track
     const activeIds = new Set();
     remotePlayers.forEach((rp, idx) => {
       activeIds.add(rp.id);
@@ -200,7 +244,9 @@ export function createBBRMode(app, camera) {
     let rank = 1;
     for (const rp of remotePlayers) if ((rp.raceScore || 0) > (pLap * 100 + pWp)) rank++;
 
-    hudTop.innerHTML = `POS. <span style="color:#ffeb3b;font-size:30px">${rank}/${totalRacers}</span> &nbsp; LAP ${pLap}/2 &nbsp; 🪙 ${coinsGot} &nbsp; ⏱ ${raceTimer.toFixed(1)}s`;
+    const kmh = Math.round(Math.abs(v.speed) * 3.6);
+    hudTop.innerHTML = `POS. <span style="color:#ffeb3b;font-size:30px">${rank}/${totalRacers}</span> &nbsp; LAP ${Math.min(2, pLap)}/2 &nbsp; 🪙 ${coinsGot} &nbsp; ⏱ ${raceTimer.toFixed(1)}s`;
+    speedBox.innerHTML = `<span style="font-size:34px;color:#00e5ff">${kmh}</span> <span style="font-size:14px">KM/H</span>`;
 
     mctx.clearRect(0, 0, 110, 110);
     mctx.strokeStyle = '#fff'; mctx.lineWidth = 5; mctx.beginPath();
