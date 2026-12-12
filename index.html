@@ -1,12 +1,32 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Iron Perimeter</title><link rel="stylesheet" href="/src/style.css"></head><body>
+<title>Iron Perimeter</title><link rel="stylesheet" href="/src/style.css">
+<style>
+#loader { position:fixed; inset:0; background:radial-gradient(circle at center, #1b2838 0%, #0b1016 100%); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; font-family:sans-serif; transition:opacity 0.5s ease; }
+#loader h1 { font-size:32px; letter-spacing:3px; color:#ff9800; margin:0 0 8px; text-transform:uppercase; }
+#loader p { font-size:14px; color:#90a4ae; margin:0 0 24px; }
+.bar-wrap { width:260px; height:8px; background:rgba(255,255,255,0.12); border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); }
+#bar-fill { width:15%; height:100%; background:linear-gradient(90deg, #ff9800, #ffd54f); transition:width 0.3s ease; }
+</style>
+</head><body>
+<div id="loader"><h1>IRON PERIMETER</h1><p id="load-txt">Loading 4K Battleground & Assets...</p><div class="bar-wrap"><div id="bar-fill"></div></div></div>
 <pre id="err" hidden></pre>
 <script>
-const fail = t => { if (window.gameLoaded) return; const e = document.getElementById('err'); e.hidden = false; e.textContent = 'Iron Perimeter could not load. Send a screenshot of this.\n' + t; };
-addEventListener('error', e => fail(e.message || 'A file failed to load: ' + (e.target.src || e.target.href)), true);
+let pct = 15;
+const iv = setInterval(() => {
+  if (window.gameLoaded) {
+    document.getElementById('bar-fill').style.width = '100%';
+    document.getElementById('load-txt').textContent = 'Ready!';
+    clearInterval(iv);
+    setTimeout(() => { const l = document.getElementById('loader'); l.style.opacity = '0'; setTimeout(() => l.remove(), 500); }, 350);
+  } else if (pct < 90) {
+    pct += 12;
+    document.getElementById('bar-fill').style.width = pct + '%';
+  }
+}, 250);
+const fail = t => { if (window.gameLoaded) return; const e = document.getElementById('err'); e.hidden = false; e.textContent = 'Iron Perimeter could not load.\n' + t; };
+addEventListener('error', e => fail(e.message || 'File error'), true);
 addEventListener('unhandledrejection', e => fail(String(e.reason)));
-setTimeout(() => fail('Still not started after 20 seconds. Check that npm run dev is running in android-fps-arena.'), 20000);
 </script>
 <canvas id="game"></canvas>
 <div id="hud" hidden><div id="cross">+</div><div id="info"></div><div id="stick"><i></i></div>
@@ -22,7 +42,7 @@ setTimeout(() => fail('Still not started after 20 seconds. Check that npm run de
 <input id="server" placeholder="Online server (wss://...)" style="width:260px">
 <p id="status"></p></div>
 <div id="lobby" class="panel" hidden><h1 id="roomcode"></h1><p>Free For All. Starts when 2 or more players are all ready.</p>
-<pre id="players"></pre><div class="row"><button id="ready">Ready</button><button id="leave">Leave</button></div></div>
+<pre id="players"></pre><div class="row"><button id="ready">Ready</button><button class="leave">Leave</button></div></div>
 <div id="net" hidden><b id="health"></b><button id="scorebtn">Score</button><div id="board" hidden><pre id="scores"></pre><button class="leave">Leave match</button></div><h1 id="dead" hidden>You were killed. Respawning</h1></div>
 <button id="pausebtn" aria-label="Pause" hidden>Ⅱ</button>
 <div id="pause" class="panel" hidden><h1>Paused</h1><p id="pausenote"></p>
