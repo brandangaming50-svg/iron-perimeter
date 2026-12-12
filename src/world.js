@@ -8,10 +8,7 @@ export function mat(r, g, b, glow) {
   m.gloss = 0.38;
   m.metalness = 0.08;
   m.useMetalness = true;
-  if (glow) {
-    m.emissive = new pc.Color(r, g, b);
-    m.emissiveIntensity = 1.4;
-  }
+  if (glow) { m.emissive = new pc.Color(r, g, b); m.emissiveIntensity = 1.4; }
   m.update();
   return m;
 }
@@ -47,7 +44,6 @@ export function buildBase(app) {
   const ground = put('box', [0, -0.5, 0], [400, 1, 400], grassMat, app.root);
   ground.render.castShadows = false;
 
-  // 1. BATTLEGROUND ROADS & OBJECTS
   put('plane', [0, 0.01, 0], [14, 1, 400], surface(app, 'road', 2, 50), battleRoot).render.castShadows = false;
   put('plane', [0, 0.015, 0], [400, 1, 14], surface(app, 'road', 50, 2), battleRoot).render.castShadows = false;
   put('plane', [-90, 0.018, 0], [10, 1, 360], surface(app, 'road', 2, 45), battleRoot).render.castShadows = false;
@@ -61,7 +57,6 @@ export function buildBase(app) {
     const item = SOLIDS[i], box = BOXES[i];
     const x = item[0], z = item[1], w = item[2], h = item[3], d = item[4], kind = item[5];
     const yCenter = (box.min[1] + box.max[1]) / 2;
-
     if (kind === 'wood' && w < 1) {
       put('cylinder', [x, 1.9, z], [0.65, 3.8, 0.65], surface(app, 'wood'), battleRoot);
       for (let k = 0; k < 3; k++) put('cone', [x, 3.5 + k * 1.25, z], [4.0 - k * 0.9, 2.3, 4.0 - k * 0.9], leaf, battleRoot);
@@ -84,7 +79,6 @@ export function buildBase(app) {
     put(i % 7 ? 'cone' : 'sphere', [x, s / 3, z], [s, i % 7 ? s * 1.4 : s * 0.65, s], i % 7 ? bush : surface(app, 'rock'), detail).render.castShadows = false;
   }
 
-  // 2. BEACH BUGGY RACING ISLAND TRACK, OCEAN WATER & TIKI TOTEMS
   const oceanMat = mat(0.02, 0.65, 0.92);
   oceanMat.gloss = 0.92;
   oceanMat.update();
@@ -92,8 +86,7 @@ export function buildBase(app) {
   put('plane', [0, 0.012, 0], [404, 1, 404], mat(0.85, 0.96, 1.0), raceRoot).render.castShadows = false;
   put('plane', [0, 0.015, 0], [392, 1, 392], beachSandMat, raceRoot).render.castShadows = false;
 
-  const dirtV = surface(app, 'sand', 6, 45);
-  const dirtH = surface(app, 'sand', 45, 6);
+  const dirtV = surface(app, 'sand', 6, 45), dirtH = surface(app, 'sand', 45, 6);
   put('plane', [144, 0.025, 0], [36, 1, 326], dirtV, raceRoot).render.castShadows = false;
   put('plane', [-144, 0.025, 0], [36, 1, 326], dirtV, raceRoot).render.castShadows = false;
   put('plane', [0, 0.03, 144], [326, 1, 36], dirtH, raceRoot).render.castShadows = false;
@@ -111,7 +104,6 @@ export function buildBase(app) {
     const item = RACE_SOLIDS[i], box = RACE_BOXES[i];
     const x = item[0], z = item[1], w = item[2], h = item[3], d = item[4], kind = item[5];
     const yCenter = (box.min[1] + box.max[1]) / 2;
-
     if (kind === 'palm') {
       put('cylinder', [x, 2.8, z], [0.55, 5.6, 0.55], surface(app, 'wood'), raceRoot);
       for (let f = 0; f < 5; f++) put('box', [x, 5.5, z], [5.0, 0.18, 1.15], palmLeaf, raceRoot).setLocalEulerAngles(16, f * 36, 0);
@@ -134,7 +126,6 @@ export function buildBase(app) {
     return e;
   });
 
-  // SKY & LIGHTING
   const sky = mat(0, 0, 0);
   sky.emissive = new pc.Color(1, 1, 1);
   sky.emissiveMap = texture(app, 512, (g, s) => {
