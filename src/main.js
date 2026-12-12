@@ -1,3 +1,4 @@
+```javascript
 import * as pc from 'playcanvas';
 import { App } from '@capacitor/app';
 import { GRAPHICS } from './config.js';
@@ -53,7 +54,6 @@ app.on('update', dt => {
     vehicles.update(dt, input, player, camera);
 
     if (!player.vehicle) {
-      // On-foot FPS movement & shooting
       const k = 0.18 * input.sens * (input.aim ? 0.5 : 1);
       player.yaw -= input.lookX * k;
       player.pitch = Math.max(-85, Math.min(85, player.pitch - input.lookY * k));
@@ -79,11 +79,11 @@ app.on('update', dt => {
       camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
       camera.setEulerAngles(player.pitch, player.yaw, 0);
     } else {
-      // Driving HUD info
       input.lookX = input.lookY = 0;
-      camera.camera.fov = 78;
+      input.fire = false;
+      camera.camera.fov = 75;
       const kmh = Math.round(Math.abs(player.vehicle.speed) * 3.6);
-      $('info').textContent = `DRIVING | ${kmh} KM/H`;
+      $('info').textContent = `FPS DRIVING | ${kmh} KM/H`;
     }
   } else if (!player.vehicle) {
     camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
