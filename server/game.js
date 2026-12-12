@@ -11,7 +11,7 @@ const BOT_SPAWNS = Array.of(
   Array.of(0, -95), Array.of(0, 95), Array.of(110, 0), Array.of(-110, 0)
 );
 
-export function createGame(emit, coop = true) {
+export function createGame(emit, coop = false) {
   const players = new Map();
   let playing = false, wave = 1, lastTick = 0;
 
