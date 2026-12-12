@@ -9,7 +9,8 @@ export function createVehicles(app, world) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
-      for (const freq of) {
+      const tones = [ 420, 520 ];
+      for (const freq of tones) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
@@ -43,25 +44,25 @@ export function createVehicles(app, world) {
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
     // Chassis & Hood
-    shape(root, 'box', [0, 0.65, 0], [2.1, 0.65, 4.2], bodyMat);
-    // Cabin Pillars & Roof (hollow feel for FPS view)
-    shape(root, 'box', [0, 1.55, -0.35], [1.85, 0.12, 1.9], bodyMat);
-    shape(root, 'box', [-0.85, 1.25, 0.55], [0.1, 0.55, 0.1], darkMat);
-    shape(root, 'box', [0.85, 1.25, 0.55], [0.1, 0.55, 0.1], darkMat);
+    shape(root, 'box', [ 0, 0.65, 0 ], [ 2.1, 0.65, 4.2 ], bodyMat);
+    // Cabin Pillars & Roof
+    shape(root, 'box', [ 0, 1.55, -0.35 ], [ 1.85, 0.12, 1.9 ], bodyMat);
+    shape(root, 'box', [ -0.85, 1.25, 0.55 ], [ 0.1, 0.55, 0.1 ], darkMat);
+    shape(root, 'box', [ 0.85, 1.25, 0.55 ], [ 0.1, 0.55, 0.1 ], darkMat);
     // Dashboard & Steering Wheel inside for FPS Cockpit view
-    shape(root, 'box', [0, 1.0, 0.65], [1.75, 0.25, 0.35], darkMat);
-    const wheel = shape(root, 'cylinder', [-0.42, 1.15, 0.45], [0.35, 0.06, 0.35], darkMat);
+    shape(root, 'box', [ 0, 1.0, 0.65 ], [ 1.75, 0.25, 0.35 ], darkMat);
+    const wheel = shape(root, 'cylinder', [ -0.42, 1.15, 0.45 ], [ 0.35, 0.06, 0.35 ], darkMat);
     wheel.setLocalEulerAngles(65, 0, 0);
 
     // Bumpers
-    shape(root, 'box', [0, 0.45, 2.15], [2.2, 0.3, 0.25], darkMat);
-    shape(root, 'box', [0, 0.45, -2.15], [2.2, 0.3, 0.25], darkMat);
+    shape(root, 'box', [ 0, 0.45, 2.15 ], [ 2.2, 0.3, 0.25 ], darkMat);
+    shape(root, 'box', [ 0, 0.45, -2.15 ], [ 2.2, 0.3, 0.25 ], darkMat);
 
     // Headlights & Taillights
-    const hl1 = shape(root, 'box', [-0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightOffMat);
-    const hl2 = shape(root, 'box', [0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightOffMat);
-    shape(root, 'box', [-0.7, 0.7, -2.11], [0.4, 0.2, 0.05], tailMat);
-    shape(root, 'box', [0.7, 0.7, -2.11], [0.4, 0.2, 0.05], tailMat);
+    const hl1 = shape(root, 'box', [ -0.7, 0.7, 2.11 ], [ 0.4, 0.2, 0.05 ], lightOffMat);
+    const hl2 = shape(root, 'box', [ 0.7, 0.7, 2.11 ], [ 0.4, 0.2, 0.05 ], lightOffMat);
+    shape(root, 'box', [ -0.7, 0.7, -2.11 ], [ 0.4, 0.2, 0.05 ], tailMat);
+    shape(root, 'box', [ 0.7, 0.7, -2.11 ], [ 0.4, 0.2, 0.05 ], tailMat);
 
     // Real SpotLight for Headlights
     const spot = new pc.Entity();
@@ -76,9 +77,11 @@ export function createVehicles(app, world) {
 
     // 4 Wheels
     const wheels = [];
-    for (const wx of [-1.05, 1.05]) {
-      for (const wz of [1.3, -1.3]) {
-        const w = shape(root, 'cylinder', [wx, 0.42, wz], [0.84, 0.38, 0.84], darkMat);
+    const wxList = [ -1.05, 1.05 ];
+    const wzList = [ 1.3, -1.3 ];
+    for (const wx of wxList) {
+      for (const wz of wzList) {
+        const w = shape(root, 'cylinder', [ wx, 0.42, wz ], [ 0.84, 0.38, 0.84 ], darkMat);
         w.setLocalEulerAngles(0, 0, 90);
         wheels.push(w);
       }
@@ -99,7 +102,7 @@ export function createVehicles(app, world) {
     mesh.root.setPosition(...s.pos);
     mesh.root.setEulerAngles(0, s.yaw, 0);
     return {
-      pos: [...s.pos], yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
+      pos: [ ...s.pos ], yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
       entity: mesh.root, mesh
     };
   });
@@ -125,19 +128,13 @@ export function createVehicles(app, world) {
     return b;
   };
 
-  // Steering Left & Right (Bottom Left)
   const btnLeft = makeBtn('◀', { bottom: '30px', left: '25px', width: '75px', height: '75px', fontSize: '28px' });
   const btnRight = makeBtn('▶', { bottom: '30px', left: '115px', width: '75px', height: '75px', fontSize: '28px' });
-
-  // Brake & Gas Pedals (Bottom Right)
   const btnBrake = makeBtn('BRAKE', { bottom: '30px', right: '115px', width: '75px', height: '85px', fontSize: '14px', background: 'rgba(200,40,40,0.8)' });
   const btnGas = makeBtn('GAS', { bottom: '30px', right: '25px', width: '75px', height: '105px', fontSize: '16px', background: 'rgba(40,170,60,0.85)' });
-
-  // Horn & Lights (Top Right below pause)
   const btnHorn = makeBtn('HORN', { top: '85px', right: '25px', padding: '10px 16px', fontSize: '14px', background: '#ff9800', color: '#000' });
   const btnLights = makeBtn('LIGHTS: OFF', { top: '135px', right: '25px', padding: '10px 14px', fontSize: '13px' });
 
-  // Enter / Exit Car Button
   const btnEnterExit = document.createElement('button');
   Object.assign(btnEnterExit.style, {
     position: 'fixed', top: '185px', right: '25px', zIndex: '999',
@@ -173,7 +170,6 @@ export function createVehicles(app, world) {
     if (e.code === 'KeyL') toggleLights = true;
   });
 
-  // Hide FPS walking buttons & gun while driving
   const hud = document.getElementById('hud');
   const setFootHUDVisible = visible => {
     if (!hud) return;
@@ -189,7 +185,9 @@ export function createVehicles(app, world) {
   function update(dt, input, player, camera) {
     let nearest = null, minDist = 4.5;
     for (const v of list) {
-      const d = Math.hypot(v.pos[0] - player.pos[0], v.pos[2] - player.pos[2]);
+      const dx = v.pos[ 0 ] - player.pos[ 0 ];
+      const dz = v.pos[ 2 ] - player.pos[ 2 ];
+      const d = Math.hypot(dx, dz);
       if (d < minDist) { minDist = d; nearest = v; }
     }
 
@@ -221,9 +219,9 @@ export function createVehicles(app, world) {
       if (player.vehicle) {
         const v = player.vehicle;
         const rad = v.yaw * Math.PI / 180;
-        player.pos[0] = v.pos[0] - Math.cos(rad) * 2.5;
-        player.pos[2] = v.pos[2] + Math.sin(rad) * 2.5;
-        player.pos[1] = 0;
+        player.pos[ 0 ] = v.pos[ 0 ] - Math.cos(rad) * 2.5;
+        player.pos[ 2 ] = v.pos[ 2 ] + Math.sin(rad) * 2.5;
+        player.pos[ 1 ] = 0;
         player.yaw = v.yaw;
         player.pitch = 0;
         v.driver = null;
@@ -251,6 +249,8 @@ export function createVehicles(app, world) {
           btnLights.style.color = v.lightsOn ? '#000' : '#fff';
         }
 
-        const [ax, ay] = input.axes();
+        const axes = input.axes();
+        const ax = axes[ 0 ];
+        const ay = axes[ 1 ];
         const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
         const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
