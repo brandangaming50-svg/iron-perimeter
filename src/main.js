@@ -25,7 +25,7 @@ camera.addComponent('camera', { clearColor:new pc.Color(.65,.75,.85), fov:72, ne
 app.root.addChild(camera);
 
 const input = createInput(canvas), hooks = {}, weapons = createWeapons(app, camera, world, hooks);
-const player = { pos:[0,0,20], yaw:0, pitch:0, vy:0, grounded:true, vehicle:null };
+const player = { pos: [ 0, 0, 20 ], yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null };
 let playing = false;
 
 function applyQuality(name) {
@@ -61,7 +61,10 @@ app.on('update', dt => {
 
       const crouched = input.crouch || (player.low && world.boxes.some(b => overlaps(body(player.pos, 1.8), b)));
       player.low = crouched;
-      const [x, y] = input.axes(), r = player.yaw * Math.PI/180;
+      const axes = input.axes();
+      const x = axes[ 0 ];
+      const y = axes[ 1 ];
+      const r = player.yaw * Math.PI/180;
       const speed = crouched ? 2.5 : input.aim ? 3 : (input.sprint && y > 0) || y > 0.9 ? 7.5 : 4.8;
       const wasGrounded = player.grounded;
 
@@ -76,7 +79,7 @@ app.on('update', dt => {
       sound.motion(dt, player.grounded && (x || y) ? speed : 0);
       $('info').textContent = weapons.update(dt, input, player);
       camera.camera.fov = input.aim ? 40 : 72;
-      camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
+      camera.setPosition(player.pos[ 0 ], player.pos[ 1 ] + (player.low ? 1 : 1.65), player.pos[ 2 ]);
       camera.setEulerAngles(player.pitch, player.yaw, 0);
     } else {
       input.lookX = input.lookY = 0;
@@ -86,7 +89,7 @@ app.on('update', dt => {
       $('info').textContent = `FPS DRIVING | ${kmh} KM/H`;
     }
   } else if (!player.vehicle) {
-    camera.setPosition(player.pos[0], player.pos[1] + (player.low ? 1 : 1.65), player.pos[2]);
+    camera.setPosition(player.pos[ 0 ], player.pos[ 1 ] + (player.low ? 1 : 1.65), player.pos[ 2 ]);
     camera.setEulerAngles(player.pitch, player.yaw, 0);
   }
 });
