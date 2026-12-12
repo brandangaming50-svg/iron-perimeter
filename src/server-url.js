@@ -1,5 +1,4 @@
-// നിങ്ങളുടെ Render സെർവർ ലിങ്ക് ഇതിൽ ചേർത്തിട്ടുണ്ട്
-const DEFAULT_SERVER = 'wss://iron-perimeter.onrender.com';
+const DEFAULT_SERVER = 'wss://https://onrender.com';
 
 export function serverUrl(typed, built, host) {
   const url = (typed || built || DEFAULT_SERVER || '').trim();
