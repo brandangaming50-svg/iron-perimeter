@@ -21,11 +21,9 @@ export function createVehicles(app, world) {
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(145, audioCtx.currentTime);
-
       engineOsc.type = 'sawtooth';
       engineOsc.frequency.setValueAtTime(38, audioCtx.currentTime);
       engineGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-
       engineOsc.connect(filter);
       filter.connect(engineGain);
       engineGain.connect(audioCtx.destination);
@@ -90,14 +88,11 @@ export function createVehicles(app, world) {
     const lightOnMat = mat(1, 0.98, 0.85, true);
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
-    // Chassis & Hood
     shape(root, 'box', Array.of(0, 0.65, 0), Array.of(2.1, 0.65, 4.2), bodyMat);
-    // Roof & Thin A-Pillars for wide FPS visibility
     shape(root, 'box', Array.of(0, 1.58, -0.45), Array.of(1.85, 0.1, 1.8), bodyMat);
     shape(root, 'box', Array.of(-0.88, 1.25, 0.48), Array.of(0.06, 0.58, 0.06), darkMat);
     shape(root, 'box', Array.of(0.88, 1.25, 0.48), Array.of(0.06, 0.58, 0.06), darkMat);
 
-    // Dashboard & Rotating Steering Wheel
     shape(root, 'box', Array.of(0, 0.98, 0.72), Array.of(1.75, 0.22, 0.35), darkMat);
     const steerPivot = new pc.Entity();
     steerPivot.setLocalPosition(-0.35, 1.12, 0.55);
@@ -106,11 +101,9 @@ export function createVehicles(app, world) {
     shape(steerPivot, 'cylinder', Array.of(0, 0, 0), Array.of(0.36, 0.05, 0.36), darkMat);
     shape(steerPivot, 'box', Array.of(0, 0.03, 0), Array.of(0.32, 0.02, 0.05), rimMat);
 
-    // Bumpers
     shape(root, 'box', Array.of(0, 0.45, 2.15), Array.of(2.2, 0.3, 0.25), darkMat);
     shape(root, 'box', Array.of(0, 0.45, -2.15), Array.of(2.2, 0.3, 0.25), darkMat);
 
-    // Headlights & Taillights
     const hl1 = shape(root, 'box', Array.of(-0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     const hl2 = shape(root, 'box', Array.of(0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     shape(root, 'box', Array.of(-0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
@@ -126,7 +119,6 @@ export function createVehicles(app, world) {
     spot.enabled = false;
     root.addChild(spot);
 
-    // 4 Wheels
     const wheels = Array.of();
     const wxList = Array.of(-1.05, 1.05);
     const wzList = Array.of(1.3, -1.3);
@@ -257,3 +249,11 @@ export function createVehicles(app, world) {
         btnEnterExit.style.display = 'block';
         btnEnterExit.textContent = 'DRIVE [E]';
         btnEnterExit.style.background = '#ff9800';
+        btnEnterExit.style.color = '#000';
+      } else {
+        btnEnterExit.style.display = 'none';
+      }
+    }
+
+    if (input.drive || btnPressed) {
+      input.drive = false;
