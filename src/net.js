@@ -2,13 +2,23 @@ import { Client } from 'colyseus.js';
 import { serverUrl } from './server-url.js';
 import { sound } from './sound.js';
 import { createSoldier } from './soldier.js';
+
+const PERMANENT_SERVER = 'wss://https://onrender.com';
+
 export function setupNet({ app, world, player, input, weapons, hooks, start, pause }) {
   const $ = id => document.getElementById(id);
   const others = new Map();
   const netBots = new Map();
-  $('server').value = localStorage.getItem('server') || 'wss://https://onrender.com';
-  $('server').onchange = () => localStorage.setItem('server', $('server').value);
+
+  // ഫോണിന്റെ പഴയ മെമ്മറിയിൽ തെറ്റായ ലിങ്ക് ഉണ്ടെങ്കിൽ അത് തനിയെ ശരിയാക്കി സ്ഥിരമായ ലിങ്ക് വെക്കുന്നു:
+  const saved = (localStorage.getItem('server') || '').trim();
+  const cleanUrl = (!saved || saved.includes('https://') || saved === 'wss://onrender.com') ? PERMANENT_SERVER : saved;
+  $('server').value = cleanUrl;
+  localStorage.setItem('server', cleanUrl);
+  $('server').onchange = () => localStorage.setItem('server', $('server').value.trim() || PERMANENT_SERVER);
+
   let room, leaving = false, life = 0, started = false, timer = 0;
+
   function onState(s) {
     const me = s.players.find(p => p.id === room.sessionId); if (!me) return;
     $('players').textContent = s.players.map(p => `${p.name}  ${p.ready ? 'Ready' : 'Not ready'}`).join('\n');
@@ -36,12 +46,15 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
       }
     }
   }
+
   async function connect(code, quick) {
     if (room || $('create').disabled) return;
     $('create').disabled = $('join').disabled = true;
-    $('status').textContent = 'Connecting';
+    $('status').textContent = 'Connecting...';
     try {
-      const client = new Client(serverUrl($('server').value, import.meta.env.VITE_SERVER_URL, location.hostname)), options = { name:$('name').value, quick:!!quick };
+      const targetUrl = $('server').value.trim() || PERMANENT_SERVER;
+      const client = new Client(serverUrl(targetUrl, import.meta.env.VITE_SERVER_URL, location.hostname));
+      const options = { name: $('name').value, quick: !!quick };
       room = quick ? await client.joinOrCreate('arena', options) : code === undefined ? await client.create('arena', options) : await client.joinById(code, options);
     } catch (err) {
       $('status').textContent = `Could not connect. Check the code and that the server is running. (${err.message})`;
@@ -63,6 +76,7 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
     room.onMessage('hit', () => { $('cross').textContent = '✕'; setTimeout(() => $('cross').textContent = '+', 120); });
     room.onLeave(() => { if (!leaving) { alert('Disconnected from the room.'); pause.leave(); } });
   }
+
   hooks.shot = (w, dir, aim) => { if (room) { send(); room.send('shoot', { w, dir, aim }); } };
   hooks.reload = i => room?.send('reload', i);
   const send = () => room.send('move', { p:player.pos, yaw:player.yaw, low:player.low, w:weapons.index(), life });
@@ -72,6 +86,7 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
   $('ready').onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); room.send('ready'); };
   $('scorebtn').onclick = () => $('board').hidden = !$('board').hidden;
   for (const b of document.querySelectorAll('.leave')) b.onclick = () => pause.leave();
+
   app.on('update', dt => {
     if (room && started && (timer += dt) > 1/15) { timer = 0; send(); }
     const k = Math.min(1, dt*14);
