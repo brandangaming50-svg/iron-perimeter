@@ -6,6 +6,7 @@ import { buildBase } from './world.js';
 import { createInput } from './input.js';
 import { createWeapons } from './weapons.js';
 import { createVehicles } from './vehicle.js';
+import { createEnemies } from './enemies.js';
 import { setupPause } from './pause.js';
 import { sound } from './sound.js';
 import { setupNet } from './net.js';
@@ -14,10 +15,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('game');
 const app = new pc.Application(canvas, {
   graphicsDeviceOptions: {
-    antialias: true,
-    alpha: false,
-    preserveDrawingBuffer: false,
-    preferWebGl2: true
+    antialias: true, alpha: false, preserveDrawingBuffer: false, preferWebGl2: true
   }
 });
 app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
@@ -26,27 +24,16 @@ addEventListener('resize', () => app.resizeCanvas());
 
 const world = buildBase(app);
 const vehicles = createVehicles(app, world);
+const enemies = createEnemies(app, world);
 
 const camera = new pc.Entity();
-camera.addComponent('camera', {
-  clearColor: new pc.Color(0.65, 0.75, 0.85),
-  fov: 72,
-  nearClip: 0.05,
-  farClip: 650
-});
+camera.addComponent('camera', { clearColor: new pc.Color(0.65, 0.75, 0.85), fov: 72, nearClip: 0.05, farClip: 800 });
 app.root.addChild(camera);
 
 const input = createInput(canvas);
 const hooks = {};
 const weapons = createWeapons(app, camera, world, hooks);
-const player = {
-  pos: Array.of(0, 0, 20),
-  yaw: 0,
-  pitch: 0,
-  vy: 0,
-  grounded: true,
-  vehicle: null
-};
+const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100 };
 let playing = false;
 
 function applyQuality(name) {
@@ -78,6 +65,7 @@ app.on('update', dt => {
 
   if (playing && !player.dead && !(player.paused && !player.online)) {
     vehicles.update(dt, input, player, camera);
+    enemies.update(dt, player, playing);
 
     if (!player.vehicle) {
       const k = 0.18 * input.sens * (input.aim ? 0.5 : 1);
