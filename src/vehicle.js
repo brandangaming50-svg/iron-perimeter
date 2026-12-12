@@ -9,7 +9,7 @@ export function createVehicles(app, world) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
-      const tones = [ 420, 520 ];
+      const tones = Array.of(420, 520);
       for (const freq of tones) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -44,25 +44,25 @@ export function createVehicles(app, world) {
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
     // Chassis & Hood
-    shape(root, 'box', [ 0, 0.65, 0 ], [ 2.1, 0.65, 4.2 ], bodyMat);
+    shape(root, 'box', Array.of(0, 0.65, 0), Array.of(2.1, 0.65, 4.2), bodyMat);
     // Cabin Pillars & Roof
-    shape(root, 'box', [ 0, 1.55, -0.35 ], [ 1.85, 0.12, 1.9 ], bodyMat);
-    shape(root, 'box', [ -0.85, 1.25, 0.55 ], [ 0.1, 0.55, 0.1 ], darkMat);
-    shape(root, 'box', [ 0.85, 1.25, 0.55 ], [ 0.1, 0.55, 0.1 ], darkMat);
+    shape(root, 'box', Array.of(0, 1.55, -0.35), Array.of(1.85, 0.12, 1.9), bodyMat);
+    shape(root, 'box', Array.of(-0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
+    shape(root, 'box', Array.of(0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
     // Dashboard & Steering Wheel inside for FPS Cockpit view
-    shape(root, 'box', [ 0, 1.0, 0.65 ], [ 1.75, 0.25, 0.35 ], darkMat);
-    const wheel = shape(root, 'cylinder', [ -0.42, 1.15, 0.45 ], [ 0.35, 0.06, 0.35 ], darkMat);
+    shape(root, 'box', Array.of(0, 1.0, 0.65), Array.of(1.75, 0.25, 0.35), darkMat);
+    const wheel = shape(root, 'cylinder', Array.of(-0.42, 1.15, 0.45), Array.of(0.35, 0.06, 0.35), darkMat);
     wheel.setLocalEulerAngles(65, 0, 0);
 
     // Bumpers
-    shape(root, 'box', [ 0, 0.45, 2.15 ], [ 2.2, 0.3, 0.25 ], darkMat);
-    shape(root, 'box', [ 0, 0.45, -2.15 ], [ 2.2, 0.3, 0.25 ], darkMat);
+    shape(root, 'box', Array.of(0, 0.45, 2.15), Array.of(2.2, 0.3, 0.25), darkMat);
+    shape(root, 'box', Array.of(0, 0.45, -2.15), Array.of(2.2, 0.3, 0.25), darkMat);
 
     // Headlights & Taillights
-    const hl1 = shape(root, 'box', [ -0.7, 0.7, 2.11 ], [ 0.4, 0.2, 0.05 ], lightOffMat);
-    const hl2 = shape(root, 'box', [ 0.7, 0.7, 2.11 ], [ 0.4, 0.2, 0.05 ], lightOffMat);
-    shape(root, 'box', [ -0.7, 0.7, -2.11 ], [ 0.4, 0.2, 0.05 ], tailMat);
-    shape(root, 'box', [ 0.7, 0.7, -2.11 ], [ 0.4, 0.2, 0.05 ], tailMat);
+    const hl1 = shape(root, 'box', Array.of(-0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
+    const hl2 = shape(root, 'box', Array.of(0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
+    shape(root, 'box', Array.of(-0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
+    shape(root, 'box', Array.of(0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
 
     // Real SpotLight for Headlights
     const spot = new pc.Entity();
@@ -76,12 +76,12 @@ export function createVehicles(app, world) {
     root.addChild(spot);
 
     // 4 Wheels
-    const wheels = [];
-    const wxList = [ -1.05, 1.05 ];
-    const wzList = [ 1.3, -1.3 ];
+    const wheels = Array.of();
+    const wxList = Array.of(-1.05, 1.05);
+    const wzList = Array.of(1.3, -1.3);
     for (const wx of wxList) {
       for (const wz of wzList) {
-        const w = shape(root, 'cylinder', [ wx, 0.42, wz ], [ 0.84, 0.38, 0.84 ], darkMat);
+        const w = shape(root, 'cylinder', Array.of(wx, 0.42, wz), Array.of(0.84, 0.38, 0.84), darkMat);
         w.setLocalEulerAngles(0, 0, 90);
         wheels.push(w);
       }
@@ -90,19 +90,19 @@ export function createVehicles(app, world) {
     return { root, wheels, hl1, hl2, spot, lightOffMat, lightOnMat };
   }
 
-  const spawns = [
-    { pos: [ 8, 0, 15 ], yaw: 0, color: [ 0.85, 0.2, 0.15 ] },
-    { pos: [ -10, 0, -15 ], yaw: 180, color: [ 0.15, 0.45, 0.8 ] },
-    { pos: [ 45, 0, 35 ], yaw: -90, color: [ 0.2, 0.65, 0.25 ] },
-    { pos: [ -55, 0, -45 ], yaw: 90, color: [ 0.85, 0.65, 0.1 ] },
-  ];
+  const spawns = Array.of(
+    { pos: Array.of(8, 0, 15), yaw: 0, color: Array.of(0.85, 0.2, 0.15) },
+    { pos: Array.of(-10, 0, -15), yaw: 180, color: Array.of(0.15, 0.45, 0.8) },
+    { pos: Array.of(45, 0, 35), yaw: -90, color: Array.of(0.2, 0.65, 0.25) },
+    { pos: Array.of(-55, 0, -45), yaw: 90, color: Array.of(0.85, 0.65, 0.1) }
+  );
 
   const list = spawns.map(s => {
     const mesh = buildCarMesh(s.color);
     mesh.root.setPosition(...s.pos);
     mesh.root.setEulerAngles(0, s.yaw, 0);
     return {
-      pos: [ ...s.pos ], yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
+      pos: Array.from(s.pos), yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
       entity: mesh.root, mesh
     };
   });
@@ -185,8 +185,8 @@ export function createVehicles(app, world) {
   function update(dt, input, player, camera) {
     let nearest = null, minDist = 4.5;
     for (const v of list) {
-      const dx = v.pos[ 0 ] - player.pos[ 0 ];
-      const dz = v.pos[ 2 ] - player.pos[ 2 ];
+      const dx = v.pos.at(0) - player.pos.at(0);
+      const dz = v.pos.at(2) - player.pos.at(2);
       const d = Math.hypot(dx, dz);
       if (d < minDist) { minDist = d; nearest = v; }
     }
@@ -219,9 +219,11 @@ export function createVehicles(app, world) {
       if (player.vehicle) {
         const v = player.vehicle;
         const rad = v.yaw * Math.PI / 180;
-        player.pos[ 0 ] = v.pos[ 0 ] - Math.cos(rad) * 2.5;
-        player.pos[ 2 ] = v.pos[ 2 ] + Math.sin(rad) * 2.5;
-        player.pos[ 1 ] = 0;
+        player.pos.splice(0, 3,
+          v.pos.at(0) - Math.cos(rad) * 2.5,
+          0,
+          v.pos.at(2) + Math.sin(rad) * 2.5
+        );
         player.yaw = v.yaw;
         player.pitch = 0;
         v.driver = null;
@@ -246,11 +248,3 @@ export function createVehicles(app, world) {
           v.mesh.hl2.render.material = m;
           btnLights.textContent = v.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
           btnLights.style.background = v.lightsOn ? '#fdd835' : 'rgba(20,25,30,0.75)';
-          btnLights.style.color = v.lightsOn ? '#000' : '#fff';
-        }
-
-        const axes = input.axes();
-        const ax = axes[ 0 ];
-        const ay = axes[ 1 ];
-        const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
-        const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
