@@ -5,7 +5,7 @@ import { sound } from './sound.js';
 import { createSoldier } from './soldier.js';
 import { mat, shape } from './world.js';
 
-const DEFAULT_SERVER = 'wss://https://onrender.com';
+const DEFAULT_SERVER = 'wss://' + 'iron-perimeter-fps-99' + '.onrender.com';
 
 export function setupNet({ app, world, player, input, weapons, hooks, start, pause }) {
   const $ = id => document.getElementById(id);
@@ -13,7 +13,8 @@ export function setupNet({ app, world, player, input, weapons, hooks, start, pau
   const netBots = new Map();
 
   const saved = localStorage.getItem('server');
-  $('server').value = (saved && !saved.includes('https://')) ? saved : DEFAULT_SERVER;
+  $('server').value = (saved && saved.includes('iron-perimeter-fps-99')) ? saved : DEFAULT_SERVER;
+  $('server').onchange = () => localStorage.setItem('server', $('server').value.trim());
   $('server').onchange = () => localStorage.setItem('server', $('server').value.trim());
 
   // Sound for online hitmarker
