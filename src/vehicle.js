@@ -48,7 +48,7 @@ export function createVehicles(app, world) {
     try {
       ensureAudio();
       const now = audioCtx.currentTime;
-      for (const freq of) {
+      for (const freq of Array.of(420, 520)) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
@@ -76,41 +76,41 @@ export function createVehicles(app, world) {
     const flameMat = mat(0.1, 0.85, 1.0, true);
 
     if (type === 'buggy') {
-      shape(root, 'box', [0, 0.52, 0], [1.85, 0.38, 3.9], bodyMat);
-      shape(root, 'box', [0, 0.82, -1.25], [1.2, 0.45, 1.1], rimMat);
-      shape(root, 'box', [0, 1.32, -0.15], [1.45, 0.08, 1.55], darkMat);
-      shape(root, 'box', [-0.72, 0.95, 0.5], [0.08, 0.75, 0.08], darkMat);
-      shape(root, 'box', [0.72, 0.95, 0.5], [0.08, 0.75, 0.08], darkMat);
-      shape(root, 'box', [-0.72, 0.95, -0.85], [0.08, 0.75, 0.08], darkMat);
-      shape(root, 'box', [0.72, 0.95, -0.85], [0.08, 0.75, 0.08], darkMat);
+      shape(root, 'box', Array.of(0, 0.52, 0), Array.of(1.85, 0.38, 3.9), bodyMat);
+      shape(root, 'box', Array.of(0, 0.82, -1.25), Array.of(1.2, 0.45, 1.1), rimMat);
+      shape(root, 'box', Array.of(0, 1.32, -0.15), Array.of(1.45, 0.08, 1.55), darkMat);
+      shape(root, 'box', Array.of(-0.72, 0.95, 0.5), Array.of(0.08, 0.75, 0.08), darkMat);
+      shape(root, 'box', Array.of(0.72, 0.95, 0.5), Array.of(0.08, 0.75, 0.08), darkMat);
+      shape(root, 'box', Array.of(-0.72, 0.95, -0.85), Array.of(0.08, 0.75, 0.08), darkMat);
+      shape(root, 'box', Array.of(0.72, 0.95, -0.85), Array.of(0.08, 0.75, 0.08), darkMat);
     } else if (type === 'dacia') {
-      shape(root, 'box', [0, 0.58, 0], [2.0, 0.55, 4.4], bodyMat);
-      shape(root, 'box', [0, 1.15, -0.15], [1.75, 0.52, 2.1], bodyMat);
+      shape(root, 'box', Array.of(0, 0.58, 0), Array.of(2.0, 0.55, 4.4), bodyMat);
+      shape(root, 'box', Array.of(0, 1.15, -0.15), Array.of(1.75, 0.52, 2.1), bodyMat);
     } else {
-      shape(root, 'box', [0, 0.7, 0], [2.15, 0.7, 4.2], bodyMat);
-      shape(root, 'box', [0, 1.62, -0.45], [1.9, 0.12, 2.0], darkMat);
-      shape(root, 'box', [-0.9, 1.28, 0.5], [0.07, 0.6, 0.07], darkMat);
-      shape(root, 'box', [0.9, 1.28, 0.5], [0.07, 0.6, 0.07], darkMat);
-      const spare = shape(root, 'cylinder', [0, 0.95, -2.18], [0.82, 0.3, 0.82], darkMat);
+      shape(root, 'box', Array.of(0, 0.7, 0), Array.of(2.15, 0.7, 4.2), bodyMat);
+      shape(root, 'box', Array.of(0, 1.62, -0.45), Array.of(1.9, 0.12, 2.0), darkMat);
+      shape(root, 'box', Array.of(-0.9, 1.28, 0.5), Array.of(0.07, 0.6, 0.07), darkMat);
+      shape(root, 'box', Array.of(0.9, 1.28, 0.5), Array.of(0.07, 0.6, 0.07), darkMat);
+      const spare = shape(root, 'cylinder', Array.of(0, 0.95, -2.18), Array.of(0.82, 0.3, 0.82), darkMat);
       spare.setLocalEulerAngles(90, 0, 0);
     }
 
-    const boostFlame = shape(root, 'cone', [0, 0.75, -2.25], [0.55, 1.1, 0.55], flameMat);
+    const boostFlame = shape(root, 'cone', Array.of(0, 0.75, -2.25), Array.of(0.55, 1.1, 0.55), flameMat);
     boostFlame.setLocalEulerAngles(-90, 0, 0);
     boostFlame.enabled = false;
 
-    shape(root, 'box', [0, 0.96, 0.72], [1.65, 0.2, 0.35], darkMat);
+    shape(root, 'box', Array.of(0, 0.96, 0.72), Array.of(1.65, 0.2, 0.35), darkMat);
     const steerPivot = new pc.Entity();
     steerPivot.setLocalPosition(-0.35, 1.1, 0.55);
     steerPivot.setLocalEulerAngles(65, 0, 0);
     root.addChild(steerPivot);
-    shape(steerPivot, 'cylinder', [0, 0, 0], [0.36, 0.05, 0.36], darkMat);
-    shape(steerPivot, 'box', [0, 0.03, 0], [0.32, 0.02, 0.05], rimMat);
+    shape(steerPivot, 'cylinder', Array.of(0, 0, 0), Array.of(0.36, 0.05, 0.36), darkMat);
+    shape(steerPivot, 'box', Array.of(0, 0.03, 0), Array.of(0.32, 0.02, 0.05), rimMat);
 
-    const hl1 = shape(root, 'box', [-0.68, 0.68, 2.12], [0.38, 0.2, 0.05], lightOffMat);
-    const hl2 = shape(root, 'box', [0.68, 0.68, 2.12], [0.38, 0.2, 0.05], lightOffMat);
-    shape(root, 'box', [-0.68, 0.68, -2.12], [0.38, 0.2, 0.05], tailMat);
-    shape(root, 'box', [0.68, 0.68, -2.12], [0.38, 0.2, 0.05], tailMat);
+    const hl1 = shape(root, 'box', Array.of(-0.68, 0.68, 2.12), Array.of(0.38, 0.2, 0.05), lightOffMat);
+    const hl2 = shape(root, 'box', Array.of(0.68, 0.68, 2.12), Array.of(0.38, 0.2, 0.05), lightOffMat);
+    shape(root, 'box', Array.of(-0.68, 0.68, -2.12), Array.of(0.38, 0.2, 0.05), tailMat);
+    shape(root, 'box', Array.of(0.68, 0.68, -2.12), Array.of(0.38, 0.2, 0.05), tailMat);
 
     const spot = new pc.Entity();
     spot.addComponent('light', { type: 'spot', color: new pc.Color(1, 0.95, 0.8), intensity: 4.5, range: 60, innerConeAngle: 25, outerConeAngle: 45, castShadows: false });
@@ -119,11 +119,11 @@ export function createVehicles(app, world) {
     spot.enabled = false;
     root.addChild(spot);
 
-    const wheels = [];
+    const wheels = Array.of();
     const wSize = type === 'buggy' ? 1.02 : 0.88;
-    for (const wx of [-1.08, 1.08]) {
-      for (const wz of [1.38, -1.38]) {
-        const w = shape(root, 'cylinder', [wx, wSize / 2, wz], [wSize, 0.45, wSize], darkMat);
+    for (const wx of Array.of(-1.08, 1.08)) {
+      for (const wz of Array.of(1.38, -1.38)) {
+        const w = shape(root, 'cylinder', Array.of(wx, wSize / 2, wz), Array.of(wSize, 0.45, wSize), darkMat);
         w.setLocalEulerAngles(0, 0, 90);
         wheels.push(w);
       }
@@ -132,19 +132,19 @@ export function createVehicles(app, world) {
     return { root, wheels, steerPivot, hl1, hl2, spot, lightOffMat, lightOnMat, boostFlame };
   }
 
-  const spawns = [
-    { type: 'uaz',   pos:,    yaw: 0,    color: [0.22, 0.34, 0.2] },
-    { type: 'dacia', pos: [-10, 0, -15], yaw: 180,  color: [0.85, 0.68, 0.15] },
-    { type: 'buggy', pos:,   yaw: -90,  color: [0.95, 0.25, 0.12] },
-    { type: 'uaz',   pos: [-65, 0, -55], yaw: 90,   color: [0.18, 0.35, 0.65] },
-    { type: 'dacia', pos: [95, 0, -75],  yaw: 0,    color: [0.88, 0.88, 0.9] }
-  ];
+  const spawns = Array.of(
+    { type: 'uaz',   pos: Array.of(8, 0, 15),    yaw: 0,    color: Array.of(0.22, 0.34, 0.2) },
+    { type: 'dacia', pos: Array.of(-10, 0, -15), yaw: 180,  color: Array.of(0.85, 0.68, 0.15) },
+    { type: 'buggy', pos: Array.of(50, 0, 35),   yaw: -90,  color: Array.of(0.95, 0.25, 0.12) },
+    { type: 'uaz',   pos: Array.of(-65, 0, -55), yaw: 90,   color: Array.of(0.18, 0.35, 0.65) },
+    { type: 'dacia', pos: Array.of(95, 0, -75),  yaw: 0,    color: Array.of(0.88, 0.88, 0.9) }
+  );
 
   const list = spawns.map(s => {
     const mesh = buildPubgCar(s.type, s.color);
     mesh.root.setPosition(...s.pos);
     mesh.root.setEulerAngles(0, s.yaw, 0);
-    return { pos: [...s.pos], yaw: s.yaw, speed: 0, steerAngle: 0, boostTimer: 0, driver: null, lightsOn: false, entity: mesh.root, mesh };
+    return { pos: Array.from(s.pos), yaw: s.yaw, speed: 0, steerAngle: 0, boostTimer: 0, driver: null, lightsOn: false, entity: mesh.root, mesh };
   });
 
   const carUI = document.createElement('div');
@@ -176,10 +176,7 @@ export function createVehicles(app, world) {
     const release = () => { ctrl[key] = false; el.style.transform = 'scale(1)'; };
     el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release); el.addEventListener('pointerleave', release);
   };
-  bindHold(btnLeft, 'left');
-  bindHold(btnRight, 'right');
-  bindHold(btnGas, 'gas');
-  bindHold(btnBrake, 'brake');
+  bindHold(btnLeft, 'left'); bindHold(btnRight, 'right'); bindHold(btnGas, 'gas'); bindHold(btnBrake, 'brake');
 
   btnHorn.addEventListener('pointerdown', e => { e.stopPropagation(); playHorn(); });
   let toggleLights = false;
@@ -194,14 +191,3 @@ export function createVehicles(app, world) {
     for (const child of hud.children) if (child.id !== 'info') child.style.display = visible ? '' : 'none';
   };
   function toggleGunMeshes(camera, visible) { for (const c of camera.children) c.enabled = visible; }
-
-  function update(dt, input, player, camera) {
-    let nearest = null, minDist = 4.5;
-    for (const v of list) {
-      const d = Math.hypot(v.pos[0] - player.pos[0], v.pos[2] - player.pos[2]);
-      if (d < minDist) { minDist = d; nearest = v; }
-    }
-
-    if (player.vehicle) {
-      btnEnterExit.style.display = player.mode === 'racing' ? 'none' : 'block';
-      btnEnterExit.textContent = 'EXIT CAR [E]'; btnEnterExit.style.background = '#f44336'; btnEnterExit.style.color = '#fff';
