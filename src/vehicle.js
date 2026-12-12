@@ -4,10 +4,57 @@ import { mat, shape } from './world.js';
 
 export function createVehicles(app, world) {
   let audioCtx = null;
+  let engineOsc = null;
+  let engineGain = null;
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startEngineSound() {
+    try {
+      ensureAudio();
+      if (engineOsc) return;
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(145, audioCtx.currentTime);
+
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.setValueAtTime(38, audioCtx.currentTime);
+      engineGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+      engineOsc.start();
+    } catch (e) {}
+  }
+
+  function updateEngineSound(speed, maxSpeed) {
+    if (!engineOsc || !audioCtx) return;
+    try {
+      const ratio = Math.min(1, Math.abs(speed) / maxSpeed);
+      engineOsc.frequency.setTargetAtTime(38 + ratio * 85, audioCtx.currentTime, 0.08);
+      engineGain.gain.setTargetAtTime(0.05 + ratio * 0.07, audioCtx.currentTime, 0.08);
+    } catch (e) {}
+  }
+
+  function stopEngineSound() {
+    try {
+      if (engineOsc) {
+        engineOsc.stop();
+        engineOsc.disconnect();
+        engineOsc = null;
+      }
+    } catch (e) {}
+  }
+
   function playHorn() {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ensureAudio();
       const now = audioCtx.currentTime;
       const tones = Array.of(420, 520);
       for (const freq of tones) {
@@ -15,7 +62,7 @@ export function createVehicles(app, world) {
         const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -28,27 +75,42 @@ export function createVehicles(app, world) {
   function buildCarMesh(color) {
     const root = new pc.Entity();
     const bodyMat = mat(...color);
-    bodyMat.shininess = 60;
-    bodyMat.metalness = 0.4;
+    bodyMat.gloss = 0.85;
+    bodyMat.metalness = 0.55;
     bodyMat.useMetalness = true;
     bodyMat.update();
 
     const darkMat = mat(0.12, 0.13, 0.15);
+    const rimMat = mat(0.8, 0.82, 0.86);
+    rimMat.metalness = 0.8;
+    rimMat.gloss = 0.9;
+    rimMat.update();
+
     const lightOffMat = mat(0.4, 0.4, 0.35);
     const lightOnMat = mat(1, 0.98, 0.85, true);
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
+    // Chassis & Hood
     shape(root, 'box', Array.of(0, 0.65, 0), Array.of(2.1, 0.65, 4.2), bodyMat);
-    shape(root, 'box', Array.of(0, 1.55, -0.35), Array.of(1.85, 0.12, 1.9), bodyMat);
-    shape(root, 'box', Array.of(-0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
-    shape(root, 'box', Array.of(0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
-    shape(root, 'box', Array.of(0, 1.0, 0.65), Array.of(1.75, 0.25, 0.35), darkMat);
-    const wheel = shape(root, 'cylinder', Array.of(-0.42, 1.15, 0.45), Array.of(0.35, 0.06, 0.35), darkMat);
-    wheel.setLocalEulerAngles(65, 0, 0);
+    // Roof & Thin A-Pillars for wide FPS visibility
+    shape(root, 'box', Array.of(0, 1.58, -0.45), Array.of(1.85, 0.1, 1.8), bodyMat);
+    shape(root, 'box', Array.of(-0.88, 1.25, 0.48), Array.of(0.06, 0.58, 0.06), darkMat);
+    shape(root, 'box', Array.of(0.88, 1.25, 0.48), Array.of(0.06, 0.58, 0.06), darkMat);
 
+    // Dashboard & Rotating Steering Wheel
+    shape(root, 'box', Array.of(0, 0.98, 0.72), Array.of(1.75, 0.22, 0.35), darkMat);
+    const steerPivot = new pc.Entity();
+    steerPivot.setLocalPosition(-0.35, 1.12, 0.55);
+    steerPivot.setLocalEulerAngles(65, 0, 0);
+    root.addChild(steerPivot);
+    shape(steerPivot, 'cylinder', Array.of(0, 0, 0), Array.of(0.36, 0.05, 0.36), darkMat);
+    shape(steerPivot, 'box', Array.of(0, 0.03, 0), Array.of(0.32, 0.02, 0.05), rimMat);
+
+    // Bumpers
     shape(root, 'box', Array.of(0, 0.45, 2.15), Array.of(2.2, 0.3, 0.25), darkMat);
     shape(root, 'box', Array.of(0, 0.45, -2.15), Array.of(2.2, 0.3, 0.25), darkMat);
 
+    // Headlights & Taillights
     const hl1 = shape(root, 'box', Array.of(-0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     const hl2 = shape(root, 'box', Array.of(0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     shape(root, 'box', Array.of(-0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
@@ -56,14 +118,15 @@ export function createVehicles(app, world) {
 
     const spot = new pc.Entity();
     spot.addComponent('light', {
-      type: 'spot', color: new pc.Color(1, 0.95, 0.8), intensity: 4,
-      range: 45, innerConeAngle: 25, outerConeAngle: 45, castShadows: false
+      type: 'spot', color: new pc.Color(1, 0.95, 0.8), intensity: 4.5,
+      range: 55, innerConeAngle: 25, outerConeAngle: 45, castShadows: false
     });
     spot.setLocalPosition(0, 0.8, 2.15);
     spot.setLocalEulerAngles(-85, 0, 0);
     spot.enabled = false;
     root.addChild(spot);
 
+    // 4 Wheels
     const wheels = Array.of();
     const wxList = Array.of(-1.05, 1.05);
     const wzList = Array.of(1.3, -1.3);
@@ -75,7 +138,7 @@ export function createVehicles(app, world) {
       }
     }
     app.root.addChild(root);
-    return { root, wheels, hl1, hl2, spot, lightOffMat, lightOnMat };
+    return { root, wheels, steerPivot, hl1, hl2, spot, lightOffMat, lightOnMat };
   }
 
   const spawns = Array.of(
@@ -90,7 +153,7 @@ export function createVehicles(app, world) {
     mesh.root.setPosition(...s.pos);
     mesh.root.setEulerAngles(0, s.yaw, 0);
     return {
-      pos: Array.from(s.pos), yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
+      pos: Array.from(s.pos), yaw: s.yaw, speed: 0, steerAngle: 0, driver: null, lightsOn: false,
       entity: mesh.root, mesh
     };
   });
@@ -194,106 +257,3 @@ export function createVehicles(app, world) {
         btnEnterExit.style.display = 'block';
         btnEnterExit.textContent = 'DRIVE [E]';
         btnEnterExit.style.background = '#ff9800';
-        btnEnterExit.style.color = '#000';
-      } else {
-        btnEnterExit.style.display = 'none';
-      }
-    }
-
-    if (input.drive || btnPressed) {
-      input.drive = false;
-      btnPressed = false;
-      if (player.vehicle) {
-        const v = player.vehicle;
-        const rad = v.yaw * Math.PI / 180;
-        player.pos.splice(0, 3,
-          v.pos.at(0) - Math.cos(rad) * 2.5,
-          0,
-          v.pos.at(2) + Math.sin(rad) * 2.5
-        );
-        player.yaw = v.yaw;
-        player.pitch = 0;
-        v.driver = null;
-        player.vehicle = null;
-      } else if (nearest && !nearest.driver) {
-        player.vehicle = nearest;
-        nearest.driver = player;
-        player.yaw = nearest.yaw;
-        player.pitch = 0;
-        btnLights.textContent = nearest.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
-      }
-    }
-
-    for (const v of list) {
-      if (v.driver === player) {
-        if (toggleLights) {
-          toggleLights = false;
-          v.lightsOn = !v.lightsOn;
-          v.mesh.spot.enabled = v.lightsOn;
-          const m = v.lightsOn ? v.mesh.lightOnMat : v.mesh.lightOffMat;
-          v.mesh.hl1.render.material = m;
-          v.mesh.hl2.render.material = m;
-          btnLights.textContent = v.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
-          btnLights.style.background = v.lightsOn ? '#fdd835' : 'rgba(20,25,30,0.75)';
-          btnLights.style.color = v.lightsOn ? '#000' : '#fff';
-        }
-
-        const axes = input.axes();
-        const ax = axes.at(0);
-        const ay = axes.at(1);
-        const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
-        const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
-        const steerInput = (ctrl.right || ax > 0.2 ? 1 : 0) - (ctrl.left || ax < -0.2 ? 1 : 0);
-
-        const maxSpeed = 25;
-                const accel = 18;
-        const brakePower = 26;
-        const friction = 7;
-
-        if (gasInput) {
-          v.speed = Math.min(maxSpeed, v.speed + accel * dt);
-        } else if (brakeInput) {
-          if (v.speed > 0.5) v.speed = Math.max(0, v.speed - brakePower * dt);
-          else v.speed = Math.max(-maxSpeed * 0.45, v.speed - accel * 0.8 * dt);
-        } else {
-          if (v.speed > 0) v.speed = Math.max(0, v.speed - friction * dt);
-          else if (v.speed < 0) v.speed = Math.min(0, v.speed + friction * dt);
-        }
-
-        if (Math.abs(v.speed) > 0.4) {
-          const dir = v.speed > 0 ? 1 : -1;
-          v.yaw -= steerInput * 105 * dir * dt;
-        }
-
-        const rad = v.yaw * Math.PI / 180;
-        const vx = Math.sin(rad) * v.speed * dt;
-        const vz = Math.cos(rad) * v.speed * dt;
-
-        const prevX = v.pos.at(0);
-        const prevZ = v.pos.at(2);
-        move(v.pos, Array.of(vx, 0, vz), 1.8, world.boxes);
-        if (Math.hypot(v.pos.at(0) - prevX, v.pos.at(2) - prevZ) < Math.hypot(vx, vz) * 0.5) {
-          v.speed *= 0.2;
-        }
-
-        player.pos.splice(0, 3, v.pos.at(0), v.pos.at(1), v.pos.at(2));
-
-        const seatForward = 0.15;
-        const seatLeft = -0.42;
-        camera.setPosition(
-          v.pos.at(0) + Math.sin(rad) * seatForward - Math.cos(rad) * seatLeft,
-          v.pos.at(1) + 1.32,
-          v.pos.at(2) + Math.cos(rad) * seatForward + Math.sin(rad) * seatLeft
-        );
-        camera.setEulerAngles(-3, v.yaw + 180, 0);
-      } else {
-        v.speed *= Math.pow(0.1, dt);
-      }
-
-      v.entity.setPosition(v.pos.at(0), v.pos.at(1), v.pos.at(2));
-      v.entity.setEulerAngles(0, v.yaw, 0);
-    }
-  }
-
-  return { update, list };
-}
