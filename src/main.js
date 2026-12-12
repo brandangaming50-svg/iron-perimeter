@@ -33,8 +33,8 @@ app.root.addChild(camera);
 const input = createInput(canvas);
 const hooks = {};
 const weapons = createWeapons(app, camera, world, hooks);
-const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100, paused: false };
-let playing = false;
+const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: true, vehicle: null, hp: 100, paused: false, mode: 'free' };
+let playing = false, cpIndex = 0, lap = 1, raceTime = 0;
 
 function applyQuality(name) {
   const g = Reflect.get(GRAPHICS, name) || GRAPHICS.Ultra;
@@ -47,6 +47,10 @@ const pause = setupPause({ input, player, applyQuality });
 
 function start() {
   applyQuality($('gfx').value);
+  const selectedMode = player.online ? 'survival' : ($('mode')?.value || 'free');
+  player.mode = selectedMode;
+  world.setMode(selectedMode);
+
   player.paused = false;
   input.lock(false);
   pause.arm();
@@ -60,6 +64,25 @@ function start() {
   $('menu').hidden = true;
   $('hud').hidden = false;
   playing = true;
+
+  // If Racing Mode is selected, put player directly into the race car on the Starting Grid!
+  if (selectedMode === 'racing' && vehicles.list.length > 0) {
+    cpIndex = 0;
+    lap = 1;
+    raceTime = 0;
+    world.cpEntities.forEach((e, i) => e.render.material = i === 0 ? world.cpActiveMat : world.cpMat);
+    const car = vehicles.list.at(0);
+    car.pos.splice(0, 3, 145, 0, -10);
+    car.yaw = 0;
+    car.speed = 0;
+    player.pos.splice(0, 3, 145, 0, -10);
+    player.vehicle = car;
+    car.driver = player;
+  } else if (!player.online) {
+    if (player.vehicle) { player.vehicle.driver = null; player.vehicle = null; }
+    player.pos.splice(0, 3, 0, 0, 20);
+  }
+
   setTimeout(() => {
     player.paused = false;
     $('pause').hidden = true;
@@ -73,7 +96,11 @@ app.on('update', dt => {
 
   if (playing && !player.dead && !(player.paused && !player.online)) {
     vehicles.update(dt, input, player, camera);
-    enemies.update(dt, player, playing);
+
+    // Only spawn AI enemies in Survival / Free Roam (disable in Racing Mode)
+    if (player.mode !== 'racing') {
+      enemies.update(dt, player, playing);
+    }
 
     if (!player.vehicle) {
       const k = 0.18 * input.sens * (input.aim ? 0.5 : 1);
@@ -115,7 +142,24 @@ app.on('update', dt => {
       input.fire = false;
       camera.camera.fov = 75;
       const kmh = Math.round(Math.abs(player.vehicle.speed) * 3.6);
-      $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
+
+      if (player.mode === 'racing') {
+        raceTime += dt;
+        const cp = world.checkpoints.at(cpIndex);
+        if (Math.hypot(player.pos.at(0) - cp.at(0), player.pos.at(2) - cp.at(1)) < 16) {
+          world.cpEntities.at(cpIndex).render.material = world.cpMat;
+          cpIndex++;
+          sound.play('spawn');
+          if (cpIndex >= world.checkpoints.length) {
+            cpIndex = 0;
+            lap++;
+          }
+          world.cpEntities.at(cpIndex).render.material = world.cpActiveMat;
+        }
+        $('info').textContent = `LAP ${lap} | CP ${cpIndex}/${world.checkpoints.length} | ${raceTime.toFixed(1)}s | ${kmh} KM/H`;
+      } else {
+        $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
+      }
     }
   } else if (!player.vehicle) {
     camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
