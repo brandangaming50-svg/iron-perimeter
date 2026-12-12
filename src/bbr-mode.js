@@ -37,7 +37,6 @@ export function createBBRMode(app, camera) {
     const ang = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
     const seg = put('plane', [mx, 0.05, mz], [28, 1, len], trackMat);
     seg.setLocalEulerAngles(0, ang, 0); seg.render.castShadows = false;
-
     const sign = put('box', [b[0] * 1.14, 2.2, b[1] * 1.14], [2.6, 1.5, 0.25], i % 2 === 0 ? redMat : whiteMat);
     sign.setLocalEulerAngles(0, ang + 90, 0);
   }
@@ -72,7 +71,6 @@ export function createBBRMode(app, camera) {
     const c = put('cylinder', [pt[0], 1.3, pt[1]], [1.5, 0.28, 1.5], goldMat);
     c.setLocalEulerAngles(90, 0, 0);
     coins.push({ e: c, x: pt[0], z: pt[1], cd: 0 });
-
     const next = trackPts[(i + 1) % trackPts.length];
     const ox = (pt[0] + next[0]) / 2, oz = (pt[1] + next[1]) / 2;
     const o = put('sphere', [ox, 1.5, oz], [2.1, 2.1, 2.1], orbMat);
