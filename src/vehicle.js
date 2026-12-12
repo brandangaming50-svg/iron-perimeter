@@ -47,12 +47,13 @@ export function createVehicles(app, world) {
   }
 
   // Spawn 4 vehicles across the enlarged map
-    const spawns = [
-    { pos:,   yaw: 0,    color: [0.85, 0.2, 0.15] },
-    { pos: [-10, 0, -15], yaw: 180,  color: [0.15, 0.45, 0.8] },
-    { pos:,   yaw: -90,  color: [0.2, 0.65, 0.25] },
-    { pos: [-55, 0, -45], yaw: 90,   color: [0.85, 0.65, 0.1] },
+      const spawns = [
+    { pos: [ 8, 0, 15 ], yaw: 0, color: [ 0.85, 0.2, 0.15 ] },
+    { pos: [ -10, 0, -15 ], yaw: 180, color: [ 0.15, 0.45, 0.8 ] },
+    { pos: [ 45, 0, 35 ], yaw: -90, color: [ 0.2, 0.65, 0.25 ] },
+    { pos: [ -55, 0, -45 ], yaw: 90, color: [ 0.85, 0.65, 0.1 ] },
   ];
+
 
 
   const list = spawns.map(s => {
