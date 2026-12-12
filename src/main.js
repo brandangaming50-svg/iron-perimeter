@@ -65,19 +65,18 @@ function start() {
   $('hud').hidden = false;
   playing = true;
 
-  // If Racing Mode is selected, put player directly into the race car on the Starting Grid!
   if (selectedMode === 'racing' && vehicles.list.length > 0) {
     cpIndex = 0;
     lap = 1;
     raceTime = 0;
     world.cpEntities.forEach((e, i) => e.render.material = i === 0 ? world.cpActiveMat : world.cpMat);
-    const car = vehicles.list.at(0);
-    car.pos.splice(0, 3, 145, 0, -10);
-    car.yaw = 0;
-    car.speed = 0;
-    player.pos.splice(0, 3, 145, 0, -10);
-    player.vehicle = car;
-    car.driver = player;
+    const buggy = vehicles.list.at(2) || vehicles.list.at(0);
+    buggy.pos.splice(0, 3, 144, 0, -10);
+    buggy.yaw = 0;
+    buggy.speed = 0;
+    player.pos.splice(0, 3, 144, 0, -10);
+    player.vehicle = buggy;
+    buggy.driver = player;
   } else if (!player.online) {
     if (player.vehicle) { player.vehicle.driver = null; player.vehicle = null; }
     player.pos.splice(0, 3, 0, 0, 20);
@@ -96,8 +95,8 @@ app.on('update', dt => {
 
   if (playing && !player.dead && !(player.paused && !player.online)) {
     vehicles.update(dt, input, player, camera);
+    sound.carAudio(!!player.vehicle, player.mode === 'racing', player.vehicle?.speed || 0);
 
-    // Only spawn AI enemies in Survival / Free Roam (disable in Racing Mode)
     if (player.mode !== 'racing') {
       enemies.update(dt, player, playing);
     }
@@ -156,14 +155,17 @@ app.on('update', dt => {
           }
           world.cpEntities.at(cpIndex).render.material = world.cpActiveMat;
         }
-        $('info').textContent = `LAP ${lap} | CP ${cpIndex}/${world.checkpoints.length} | ${raceTime.toFixed(1)}s | ${kmh} KM/H`;
+        $('info').textContent = `BEACH RACE | LAP ${lap} | CP ${cpIndex}/${world.checkpoints.length} | ${raceTime.toFixed(1)}s | ${kmh} KM/H`;
       } else {
         $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
       }
     }
-  } else if (!player.vehicle) {
-    camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
-    camera.setEulerAngles(player.pitch, player.yaw, 0);
+  } else {
+    sound.carAudio(false);
+    if (!player.vehicle) {
+      camera.setPosition(player.pos.at(0), player.pos.at(1) + (player.low ? 1 : 1.65), player.pos.at(2));
+      camera.setEulerAngles(player.pitch, player.yaw, 0);
+    }
   }
 });
 
