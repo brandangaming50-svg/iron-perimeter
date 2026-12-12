@@ -4,7 +4,6 @@ import { sound } from './sound.js';
 import { createSoldier } from './soldier.js';
 
 const PERMANENT_SERVER = 'wss://' + 'https://onrender.com';
-
 export function setupNet({ app, world, player, input, weapons, hooks, start, pause, bbr }) {
   const $ = id => document.getElementById(id);
   const others = new Map();
