@@ -116,7 +116,7 @@ export function createBBRMode(app, camera) {
 
   const mini = document.createElement('canvas');
   mini.width = mini.height = 110;
-    Object.assign(mini.style, {
+      Object.assign(mini.style, {
     position: 'fixed', top: '76px', right: '18px',
     width: '110px', height: '110px',
     background: 'rgba(0,0,0,0.45)', borderRadius: '14px',
