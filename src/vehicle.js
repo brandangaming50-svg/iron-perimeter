@@ -3,7 +3,27 @@ import { move } from './physics.js';
 import { mat, shape } from './world.js';
 
 export function createVehicles(app, world) {
-  // Build a detailed 3D off-road vehicle mesh
+  let audioCtx = null;
+  function playHorn() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      for (const freq of) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+    } catch (e) {}
+  }
+
   function buildCarMesh(color) {
     const root = new pc.Entity();
     const bodyMat = mat(...color);
@@ -14,24 +34,45 @@ export function createVehicles(app, world) {
 
     const darkMat = mat(0.12, 0.13, 0.15);
     const glassMat = mat(0.1, 0.2, 0.28);
-    const lightMat = mat(1, 0.95, 0.8, true);
+    glassMat.opacity = 0.45;
+    glassMat.blendType = pc.BLEND_NORMAL;
+    glassMat.update();
+
+    const lightOffMat = mat(0.4, 0.4, 0.35);
+    const lightOnMat = mat(1, 0.98, 0.85, true);
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
     // Chassis & Hood
     shape(root, 'box', [0, 0.65, 0], [2.1, 0.65, 4.2], bodyMat);
-    // Cabin / Roof
-    shape(root, 'box', [0, 1.25, -0.2], [1.85, 0.65, 2.1], bodyMat);
-    // Windshield & Windows
-    shape(root, 'box', [0, 1.25, 0.86], [1.7, 0.52, 0.05], glassMat);
-    shape(root, 'box', [0, 1.25, -1.26], [1.7, 0.52, 0.05], glassMat);
+    // Cabin Pillars & Roof (hollow feel for FPS view)
+    shape(root, 'box', [0, 1.55, -0.35], [1.85, 0.12, 1.9], bodyMat);
+    shape(root, 'box', [-0.85, 1.25, 0.55], [0.1, 0.55, 0.1], darkMat);
+    shape(root, 'box', [0.85, 1.25, 0.55], [0.1, 0.55, 0.1], darkMat);
+    // Dashboard & Steering Wheel inside for FPS Cockpit view
+    shape(root, 'box', [0, 1.0, 0.65], [1.75, 0.25, 0.35], darkMat);
+    const wheel = shape(root, 'cylinder', [-0.42, 1.15, 0.45], [0.35, 0.06, 0.35], darkMat);
+    wheel.setLocalEulerAngles(65, 0, 0);
+
     // Bumpers
     shape(root, 'box', [0, 0.45, 2.15], [2.2, 0.3, 0.25], darkMat);
     shape(root, 'box', [0, 0.45, -2.15], [2.2, 0.3, 0.25], darkMat);
+
     // Headlights & Taillights
-    shape(root, 'box', [-0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightMat);
-    shape(root, 'box', [0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightMat);
+    const hl1 = shape(root, 'box', [-0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightOffMat);
+    const hl2 = shape(root, 'box', [0.7, 0.7, 2.11], [0.4, 0.2, 0.05], lightOffMat);
     shape(root, 'box', [-0.7, 0.7, -2.11], [0.4, 0.2, 0.05], tailMat);
     shape(root, 'box', [0.7, 0.7, -2.11], [0.4, 0.2, 0.05], tailMat);
+
+    // Real SpotLight for Headlights
+    const spot = new pc.Entity();
+    spot.addComponent('light', {
+      type: 'spot', color: new pc.Color(1, 0.95, 0.8), intensity: 4,
+      range: 45, innerConeAngle: 25, outerConeAngle: 45, castShadows: false
+    });
+    spot.setLocalPosition(0, 0.8, 2.15);
+    spot.setLocalEulerAngles(-85, 0, 0);
+    spot.enabled = false;
+    root.addChild(spot);
 
     // 4 Wheels
     const wheels = [];
@@ -43,155 +84,173 @@ export function createVehicles(app, world) {
       }
     }
     app.root.addChild(root);
-    return { root, wheels };
+    return { root, wheels, hl1, hl2, spot, lightOffMat, lightOnMat };
   }
 
-  // Spawn 4 vehicles across the enlarged map
-      const spawns = [
+  const spawns = [
     { pos: [ 8, 0, 15 ], yaw: 0, color: [ 0.85, 0.2, 0.15 ] },
     { pos: [ -10, 0, -15 ], yaw: 180, color: [ 0.15, 0.45, 0.8 ] },
     { pos: [ 45, 0, 35 ], yaw: -90, color: [ 0.2, 0.65, 0.25 ] },
     { pos: [ -55, 0, -45 ], yaw: 90, color: [ 0.85, 0.65, 0.1 ] },
   ];
 
-
-
   const list = spawns.map(s => {
     const mesh = buildCarMesh(s.color);
     mesh.root.setPosition(...s.pos);
     mesh.root.setEulerAngles(0, s.yaw, 0);
     return {
-      pos: [...s.pos],
-      yaw: s.yaw,
-      speed: 0,
-      driver: null,
-      entity: mesh.root,
-      wheels: mesh.wheels
+      pos: [...s.pos], yaw: s.yaw, speed: 0, driver: null, lightsOn: false,
+      entity: mesh.root, mesh
     };
   });
 
-  // Create on-screen Touch/Click Button for Mobile & Desktop
-  const btn = document.createElement('button');
-  btn.id = 'veh-btn';
-  btn.textContent = 'DRIVE';
-  Object.assign(btn.style, {
-    position: 'fixed', bottom: '130px', right: '25px', zIndex: '999',
-    padding: '12px 20px', fontSize: '15px', fontWeight: 'bold',
-    background: '#ff9800', color: '#000', border: '2px solid #fff',
-    borderRadius: '10px', boxShadow: '0 4px 10px rgba(0,0,0,0.5)',
-    display: 'none', cursor: 'pointer'
+  // --- CAR UI OVERLAY ---
+  const carUI = document.createElement('div');
+  Object.assign(carUI.style, {
+    position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '998', display: 'none'
   });
-  document.body.appendChild(btn);
+  document.body.appendChild(carUI);
 
-  let interactPressed = false;
-  btn.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    interactPressed = true;
+  const makeBtn = (text, styles) => {
+    const b = document.createElement('button');
+    b.textContent = text;
+    Object.assign(b.style, {
+      position: 'fixed', pointerEvents: 'auto', fontWeight: 'bold',
+      border: '2px solid rgba(255,255,255,0.8)', borderRadius: '12px',
+      color: '#fff', background: 'rgba(20,25,30,0.75)',
+      userSelect: 'none', touchAction: 'none', cursor: 'pointer',
+      ...styles
+    });
+    carUI.appendChild(b);
+    return b;
+  };
+
+  // Steering Left & Right (Bottom Left)
+  const btnLeft = makeBtn('◀', { bottom: '30px', left: '25px', width: '75px', height: '75px', fontSize: '28px' });
+  const btnRight = makeBtn('▶', { bottom: '30px', left: '115px', width: '75px', height: '75px', fontSize: '28px' });
+
+  // Brake & Gas Pedals (Bottom Right)
+  const btnBrake = makeBtn('BRAKE', { bottom: '30px', right: '115px', width: '75px', height: '85px', fontSize: '14px', background: 'rgba(200,40,40,0.8)' });
+  const btnGas = makeBtn('GAS', { bottom: '30px', right: '25px', width: '75px', height: '105px', fontSize: '16px', background: 'rgba(40,170,60,0.85)' });
+
+  // Horn & Lights (Top Right below pause)
+  const btnHorn = makeBtn('HORN', { top: '85px', right: '25px', padding: '10px 16px', fontSize: '14px', background: '#ff9800', color: '#000' });
+  const btnLights = makeBtn('LIGHTS: OFF', { top: '135px', right: '25px', padding: '10px 14px', fontSize: '13px' });
+
+  // Enter / Exit Car Button
+  const btnEnterExit = document.createElement('button');
+  Object.assign(btnEnterExit.style, {
+    position: 'fixed', top: '185px', right: '25px', zIndex: '999',
+    padding: '10px 16px', fontSize: '14px', fontWeight: 'bold',
+    background: '#ff9800', color: '#000', border: '2px solid #fff',
+    borderRadius: '10px', display: 'none', cursor: 'pointer', touchAction: 'manipulation'
   });
+  document.body.appendChild(btnEnterExit);
+
+  const ctrl = { left: false, right: false, gas: false, brake: false };
+  const bindHold = (el, key) => {
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); ctrl[key] = true; el.style.transform = 'scale(0.93)'; });
+    const release = () => { ctrl[key] = false; el.style.transform = 'scale(1)'; };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+  };
+  bindHold(btnLeft, 'left');
+  bindHold(btnRight, 'right');
+  bindHold(btnGas, 'gas');
+  bindHold(btnBrake, 'brake');
+
+  btnHorn.addEventListener('pointerdown', e => { e.stopPropagation(); playHorn(); });
+
+  let toggleLights = false;
+  btnLights.addEventListener('pointerdown', e => { e.stopPropagation(); toggleLights = true; });
+
+  let btnPressed = false;
+  btnEnterExit.addEventListener('pointerdown', e => { e.stopPropagation(); btnPressed = true; });
+
   window.addEventListener('keydown', e => {
-    if (e.code === 'KeyE') interactPressed = true;
+    if (e.code === 'KeyH') playHorn();
+    if (e.code === 'KeyL') toggleLights = true;
   });
+
+  // Hide FPS walking buttons & gun while driving
+  const hud = document.getElementById('hud');
+  const setFootHUDVisible = visible => {
+    if (!hud) return;
+    for (const child of hud.children) {
+      if (child.id !== 'info') child.style.display = visible ? '' : 'none';
+    }
+  };
+
+  function toggleGunMeshes(camera, visible) {
+    for (const c of camera.children) c.enabled = visible;
+  }
 
   function update(dt, input, player, camera) {
-    // Check nearest vehicle
-    let nearest = null;
-    let minDist = 4.5;
+    let nearest = null, minDist = 4.5;
     for (const v of list) {
-      const dx = v.pos[0] - player.pos[0];
-      const dz = v.pos[2] - player.pos[2];
-      const d = Math.hypot(dx, dz);
+      const d = Math.hypot(v.pos[0] - player.pos[0], v.pos[2] - player.pos[2]);
       if (d < minDist) { minDist = d; nearest = v; }
     }
 
-    // Show/Hide button
     if (player.vehicle) {
-      btn.style.display = 'block';
-      btn.textContent = 'EXIT CAR';
-      btn.style.background = '#f44336';
-      btn.style.color = '#fff';
-    } else if (nearest) {
-      btn.style.display = 'block';
-      btn.textContent = 'DRIVE [E]';
-      btn.style.background = '#ff9800';
-      btn.style.color = '#000';
+      btnEnterExit.style.display = 'block';
+      btnEnterExit.textContent = 'EXIT CAR [E]';
+      btnEnterExit.style.background = '#f44336';
+      btnEnterExit.style.color = '#fff';
+      carUI.style.display = 'block';
+      setFootHUDVisible(false);
+      toggleGunMeshes(camera, false);
     } else {
-      btn.style.display = 'none';
+      carUI.style.display = 'none';
+      setFootHUDVisible(true);
+      toggleGunMeshes(camera, true);
+      if (nearest) {
+        btnEnterExit.style.display = 'block';
+        btnEnterExit.textContent = 'DRIVE [E]';
+        btnEnterExit.style.background = '#ff9800';
+        btnEnterExit.style.color = '#000';
+      } else {
+        btnEnterExit.style.display = 'none';
+      }
     }
 
-    // Enter or Exit Vehicle
-    if (interactPressed) {
-      interactPressed = false;
+    if (input.drive || btnPressed) {
+      input.drive = false;
+      btnPressed = false;
       if (player.vehicle) {
         const v = player.vehicle;
         const rad = v.yaw * Math.PI / 180;
         player.pos[0] = v.pos[0] - Math.cos(rad) * 2.5;
         player.pos[2] = v.pos[2] + Math.sin(rad) * 2.5;
         player.pos[1] = 0;
+        player.yaw = v.yaw;
+        player.pitch = 0;
         v.driver = null;
         player.vehicle = null;
       } else if (nearest && !nearest.driver) {
         player.vehicle = nearest;
         nearest.driver = player;
         player.yaw = nearest.yaw;
-        player.pitch = -10;
+        player.pitch = 0;
+        btnLights.textContent = nearest.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
       }
     }
 
-    // Update all vehicles
     for (const v of list) {
       if (v.driver === player) {
-        const [steer, throttle] = input.axes();
-        const maxSpeed = 24;
-        const accel = 18;
-        const friction = 8;
-
-        if (throttle > 0.1) v.speed = Math.min(maxSpeed, v.speed + accel * throttle * dt);
-        else if (throttle < -0.1) v.speed = Math.max(-maxSpeed * 0.5, v.speed + accel * throttle * dt);
-        else {
-          if (v.speed > 0) v.speed = Math.max(0, v.speed - friction * dt);
-          else if (v.speed < 0) v.speed = Math.min(0, v.speed + friction * dt);
+        if (toggleLights) {
+          toggleLights = false;
+          v.lightsOn = !v.lightsOn;
+          v.mesh.spot.enabled = v.lightsOn;
+          const m = v.lightsOn ? v.mesh.lightOnMat : v.mesh.lightOffMat;
+          v.mesh.hl1.render.material = m;
+          v.mesh.hl2.render.material = m;
+          btnLights.textContent = v.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
+          btnLights.style.background = v.lightsOn ? '#fdd835' : 'rgba(20,25,30,0.75)';
+          btnLights.style.color = v.lightsOn ? '#000' : '#fff';
         }
 
-        // Steering only works when moving
-        if (Math.abs(v.speed) > 0.5) {
-          const dir = v.speed > 0 ? 1 : -1;
-          v.yaw -= steer * 110 * dir * dt;
-        }
-
-        const rad = v.yaw * Math.PI / 180;
-        const vx = Math.sin(rad) * v.speed * dt;
-        const vz = Math.cos(rad) * v.speed * dt;
-
-        // Move with map collision
-        const prevX = v.pos[0], prevZ = v.pos[2];
-        move(v.pos, [vx, 0, vz], 1.8, world.boxes);
-        // Stop speed if hit a wall
-        if (Math.hypot(v.pos[0] - prevX, v.pos[2] - prevZ) < Math.hypot(vx, vz) * 0.5) {
-          v.speed *= 0.2;
-        }
-
-        // Sync player to vehicle
-        player.pos[0] = v.pos[0];
-        player.pos[1] = v.pos[1];
-        player.pos[2] = v.pos[2];
-
-        // Third-person chase camera while driving
-        const camYaw = (v.yaw + 180) * Math.PI / 180;
-        camera.setPosition(
-          v.pos[0] + Math.sin(camYaw) * 6.5,
-          v.pos[1] + 3.2,
-          v.pos[2] + Math.cos(camYaw) * 6.5
-        );
-        camera.setEulerAngles(-14, v.yaw + 180, 0);
-      } else {
-        // Friction for unoccupied rolling cars
-        v.speed *= Math.pow(0.1, dt);
-      }
-
-      v.entity.setPosition(v.pos[0], v.pos[1], v.pos[2]);
-      v.entity.setEulerAngles(0, v.yaw, 0);
-    }
-  }
-
-  return { update, list };
-}
+        const [ax, ay] = input.axes();
+        const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
+        const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
