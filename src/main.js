@@ -29,7 +29,7 @@ const player = { pos: Array.of(0, 0, 20), yaw: 0, pitch: 0, vy: 0, grounded: tru
 let playing = false;
 
 function applyQuality(name) {
-  const g = GRAPHICS[name] || GRAPHICS.High;
+  const g = Reflect.get(GRAPHICS, name) || GRAPHICS.High;
   app.graphicsDevice.maxPixelRatio = Math.min(devicePixelRatio, g.ratio);
   world.setQuality(g);
   app.resizeCanvas();
