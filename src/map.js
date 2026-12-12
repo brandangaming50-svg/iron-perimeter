@@ -1,4 +1,4 @@
-// 400x400 Open World Map: Battleground + Separate Racing Circuit
+// 400x400 Open World Map: Battleground + Beach Buggy Racing Game Model
 export const ROOFS = Array.of();
 
 function makeEnterableHouse(cx, cz) {
@@ -82,44 +82,81 @@ export const SOLIDS = Array.of(
   ...trees
 );
 
-// 2. DEDICATED RACING ARENA SOLIDS (Track Barriers, Chicane Walls, Start/Finish Arch)
+// 2. BEACH BUGGY RACING GAME MODEL SOLIDS (Tiki Totems, Palm Trees, Beach Huts, Rocks)
+const palmTrees = Array.of();
+for (let a = -150; a <= 150; a += 25) {
+  palmTrees.push(Array.of(a, -115, 0.65, 5.6, 0.65, 'palm', 0));
+  palmTrees.push(Array.of(a, 115, 0.65, 5.6, 0.65, 'palm', 0));
+  palmTrees.push(Array.of(-115, a, 0.65, 5.6, 0.65, 'palm', 0));
+  palmTrees.push(Array.of(115, a, 0.65, 5.6, 0.65, 'palm', 0));
+  palmTrees.push(Array.of(a, -172, 0.65, 5.6, 0.65, 'palm', 0));
+  palmTrees.push(Array.of(a, 172, 0.65, 5.6, 0.65, 'palm', 0));
+}
+
 export const RACE_SOLIDS = Array.of(
   ...PERIMETER,
-  // Outer Track Guardrails (320x320 Grand Circuit)
-  Array.of(0, -165, 330, 1.6, 1.5, 'rust', 0),
-  Array.of(0, 165, 330, 1.6, 1.5, 'rust', 0),
-  Array.of(-165, 0, 1.5, 1.6, 330, 'rust', 0),
-  Array.of(165, 0, 1.5, 1.6, 330, 'rust', 0),
+  // Outer Beach Track Wooden & Tiki Guardrails
+  Array.of(0, -166, 332, 1.3, 1.4, 'wood', 0),
+  Array.of(0, 166, 332, 1.3, 1.4, 'wood', 0),
+  Array.of(-166, 0, 1.4, 1.3, 332, 'wood', 0),
+  Array.of(166, 0, 1.4, 1.3, 332, 'wood', 0),
 
-  // Inner Track Infield Walls (Leaves a wide 35m racing lane all around)
-  Array.of(0, -125, 250, 1.8, 2.0, 'concrete', 0),
-  Array.of(0, 125, 250, 1.8, 2.0, 'concrete', 0),
-  Array.of(-125, 0, 2.0, 1.8, 250, 'concrete', 0),
-  Array.of(125, 0, 2.0, 1.8, 250, 'concrete', 0),
+  // Inner Tropical Island Sand Dune Curbs
+  Array.of(0, -122, 244, 1.4, 1.8, 'sand', 0),
+  Array.of(0, 122, 244, 1.4, 1.8, 'sand', 0),
+  Array.of(-122, 0, 1.8, 1.4, 244, 'sand', 0),
+  Array.of(122, 0, 1.8, 1.4, 244, 'sand', 0),
 
-  // Start / Finish Line Overhead Arch on East Straight (x = 145, z = 0)
-  Array.of(130, 0, 1.5, 7.0, 1.5, 'metal', 0),
-  Array.of(160, 0, 1.5, 7.0, 1.5, 'metal', 0),
-  Array.of(145, 0, 32.0, 1.2, 2.2, 'rust', 6.5),
+  // Beach Buggy Racing Giant Tiki Start / Finish Banner Arch (East Straight)
+  Array.of(126, 0, 2.4, 8.5, 2.4, 'tiki', 0),
+  Array.of(162, 0, 2.4, 8.5, 2.4, 'tiki', 0),
+  Array.of(144, 0, 38.0, 1.6, 2.8, 'rust', 7.4),
 
-  // Infield Drift & Slalom Pillars (Center Arena)
-  Array.of(-50, -50, 6, 3.0, 6, 'brick', 0),
-  Array.of(50, -50, 6, 3.0, 6, 'brick', 0),
-  Array.of(-50, 50, 6, 3.0, 6, 'brick', 0),
-  Array.of(50, 50, 6, 3.0, 6, 'brick', 0),
-  Array.of(0, 0, 12, 4.0, 12, 'metal', 0)
+  // Trackside Tiki Totem Statues at Every Corner
+  Array.of(160, 160, 2.2, 6.5, 2.2, 'tiki', 0),
+  Array.of(-160, 160, 2.2, 6.5, 2.2, 'tiki', 0),
+  Array.of(-160, -160, 2.2, 6.5, 2.2, 'tiki', 0),
+  Array.of(160, -160, 2.2, 6.5, 2.2, 'tiki', 0),
+
+  // Tropical Volcano Rock Hazards on Track Edges (Avoidable like in BBR!)
+  Array.of(132, 60, 3.0, 1.8, 3.0, 'rock', 0),
+  Array.of(156, -65, 3.0, 1.8, 3.0, 'rock', 0),
+  Array.of(-132, 50, 3.0, 1.8, 3.0, 'rock', 0),
+  Array.of(-156, -55, 3.0, 1.8, 3.0, 'rock', 0),
+  Array.of(50, 156, 3.2, 1.8, 3.2, 'rock', 0),
+  Array.of(-60, -156, 3.2, 1.8, 3.2, 'rock', 0),
+
+  // Infield Beach Tiki Resort Huts
+  Array.of(-60, -60, 9, 3.6, 9, 'wood', 0),
+  Array.of(-60, -60, 10.6, 0.8, 10.6, 'sand', 3.6),
+  Array.of(60, -60, 9, 3.6, 9, 'wood', 0),
+  Array.of(60, -60, 10.6, 0.8, 10.6, 'sand', 3.6),
+  Array.of(-60, 60, 9, 3.6, 9, 'wood', 0),
+  Array.of(-60, 60, 10.6, 0.8, 10.6, 'sand', 3.6),
+  Array.of(60, 60, 9, 3.6, 9, 'wood', 0),
+  Array.of(60, 60, 10.6, 0.8, 10.6, 'sand', 3.6),
+
+  ...palmTrees
 );
 
-// 8 Racing Checkpoints around the Grand Circuit
+// Turbo Boost Pads on Track (Like Beach Buggy Racing Nitro Pads!)
+export const RACE_BOOST_PADS = Array.of(
+  Array.of(144, 45),
+  Array.of(50, 144),
+  Array.of(-144, 45),
+  Array.of(-50, -144)
+);
+
+// 8 Beach Buggy Racing Checkpoints
 export const RACE_CHECKPOINTS = Array.of(
-  Array.of(145, 75),
-  Array.of(145, 145),
-  Array.of(0, 145),
-  Array.of(-145, 145),
-  Array.of(-145, 0),
-  Array.of(-145, -145),
-  Array.of(0, -145),
-  Array.of(145, 0) // Finish Line
+  Array.of(144, 80),
+  Array.of(144, 144),
+  Array.of(0, 144),
+  Array.of(-144, 144),
+  Array.of(-144, 0),
+  Array.of(-144, -144),
+  Array.of(0, -144),
+  Array.of(144, 0)
 );
 
 const toBoxes = list => list.map(s => {
