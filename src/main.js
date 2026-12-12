@@ -1,3 +1,4 @@
+```javascript
 import * as pc from 'playcanvas';
 import { App } from '@capacitor/app';
 import { GRAPHICS } from './config.js';
@@ -12,7 +13,14 @@ import { setupNet } from './net.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('game');
-const app = new pc.Application(canvas);
+const app = new pc.Application(canvas, {
+  graphicsDeviceOptions: {
+    antialias: true,
+    alpha: false,
+    preserveDrawingBuffer: false,
+    preferWebGl2: true
+  }
+});
 app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
 addEventListener('resize', () => app.resizeCanvas());
@@ -25,7 +33,7 @@ camera.addComponent('camera', {
   clearColor: new pc.Color(0.65, 0.75, 0.85),
   fov: 72,
   nearClip: 0.05,
-  farClip: 600
+  farClip: 650
 });
 app.root.addChild(camera);
 
@@ -43,8 +51,8 @@ const player = {
 let playing = false;
 
 function applyQuality(name) {
-  const g = Reflect.get(GRAPHICS, name) || GRAPHICS.High;
-  app.graphicsDevice.maxPixelRatio = Math.min(devicePixelRatio, g.ratio);
+  const g = Reflect.get(GRAPHICS, name) || GRAPHICS.Ultra;
+  app.graphicsDevice.maxPixelRatio = name === 'Ultra' ? g.ratio : Math.min(devicePixelRatio, g.ratio);
   world.setQuality(g);
   app.resizeCanvas();
 }
