@@ -34,37 +34,26 @@ export function createVehicles(app, world) {
     bodyMat.update();
 
     const darkMat = mat(0.12, 0.13, 0.15);
-    const glassMat = mat(0.1, 0.2, 0.28);
-    glassMat.opacity = 0.45;
-    glassMat.blendType = pc.BLEND_NORMAL;
-    glassMat.update();
-
     const lightOffMat = mat(0.4, 0.4, 0.35);
     const lightOnMat = mat(1, 0.98, 0.85, true);
     const tailMat = mat(0.9, 0.1, 0.1, true);
 
-    // Chassis & Hood
     shape(root, 'box', Array.of(0, 0.65, 0), Array.of(2.1, 0.65, 4.2), bodyMat);
-    // Cabin Pillars & Roof
     shape(root, 'box', Array.of(0, 1.55, -0.35), Array.of(1.85, 0.12, 1.9), bodyMat);
     shape(root, 'box', Array.of(-0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
     shape(root, 'box', Array.of(0.85, 1.25, 0.55), Array.of(0.1, 0.55, 0.1), darkMat);
-    // Dashboard & Steering Wheel inside for FPS Cockpit view
     shape(root, 'box', Array.of(0, 1.0, 0.65), Array.of(1.75, 0.25, 0.35), darkMat);
     const wheel = shape(root, 'cylinder', Array.of(-0.42, 1.15, 0.45), Array.of(0.35, 0.06, 0.35), darkMat);
     wheel.setLocalEulerAngles(65, 0, 0);
 
-    // Bumpers
     shape(root, 'box', Array.of(0, 0.45, 2.15), Array.of(2.2, 0.3, 0.25), darkMat);
     shape(root, 'box', Array.of(0, 0.45, -2.15), Array.of(2.2, 0.3, 0.25), darkMat);
 
-    // Headlights & Taillights
     const hl1 = shape(root, 'box', Array.of(-0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     const hl2 = shape(root, 'box', Array.of(0.7, 0.7, 2.11), Array.of(0.4, 0.2, 0.05), lightOffMat);
     shape(root, 'box', Array.of(-0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
     shape(root, 'box', Array.of(0.7, 0.7, -2.11), Array.of(0.4, 0.2, 0.05), tailMat);
 
-    // Real SpotLight for Headlights
     const spot = new pc.Entity();
     spot.addComponent('light', {
       type: 'spot', color: new pc.Color(1, 0.95, 0.8), intensity: 4,
@@ -75,7 +64,6 @@ export function createVehicles(app, world) {
     spot.enabled = false;
     root.addChild(spot);
 
-    // 4 Wheels
     const wheels = Array.of();
     const wxList = Array.of(-1.05, 1.05);
     const wzList = Array.of(1.3, -1.3);
@@ -107,7 +95,6 @@ export function createVehicles(app, world) {
     };
   });
 
-  // --- CAR UI OVERLAY ---
   const carUI = document.createElement('div');
   Object.assign(carUI.style, {
     position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '998', display: 'none'
@@ -248,3 +235,14 @@ export function createVehicles(app, world) {
           v.mesh.hl2.render.material = m;
           btnLights.textContent = v.lightsOn ? 'LIGHTS: ON' : 'LIGHTS: OFF';
           btnLights.style.background = v.lightsOn ? '#fdd835' : 'rgba(20,25,30,0.75)';
+          btnLights.style.color = v.lightsOn ? '#000' : '#fff';
+        }
+
+        const axes = input.axes();
+        const ax = axes.at(0);
+        const ay = axes.at(1);
+        const gasInput = (ctrl.gas || ay > 0.2) ? 1 : 0;
+        const brakeInput = (ctrl.brake || ay < -0.2) ? 1 : 0;
+        const steerInput = (ctrl.right || ax > 0.2 ? 1 : 0) - (ctrl.left || ax < -0.2 ? 1 : 0);
+
+        const maxSpeed = 25;
