@@ -2,27 +2,27 @@
 let audio, noiseBuf, wait = 0, volume = 0.7;
 
 const FX = {
-  step:   [110, 50, 0.07, 0.25, 'triangle'],
-  jump:   [160, 320, 0.15, 0.3, 'sine'],
-  land:   [130, 40, 0.18, 0.5, 'triangle'],
-  reload: [900, 300, 0.12, 0.2, 'square'],
-  death:  [300, 40, 0.9, 0.5, 'sawtooth'],
-  spawn:  [300, 900, 0.35, 0.3, 'sine'],
-  click:  [700, 500, 0.05, 0.2, 'square'],
+  step:   Array.of(110, 50, 0.07, 0.25, 'triangle'),
+  jump:   Array.of(160, 320, 0.15, 0.3, 'sine'),
+  land:   Array.of(130, 40, 0.18, 0.5, 'triangle'),
+  reload: Array.of(900, 300, 0.12, 0.25, 'square'),
+  death:  Array.of(300, 40, 0.9, 0.5, 'sawtooth'),
+  spawn:  Array.of(300, 900, 0.35, 0.3, 'sine'),
+  click:  Array.of(700, 500, 0.05, 0.2, 'square'),
 };
 
 // [noiseFreq, noiseDur, punchStart, punchEnd, punchDur, gainLevel]
 const GUN_FX = {
-  'Assault rifle': [1350, 0.14, 190, 42, 0.11, 0.85],
-  'SMG':           [1850, 0.09, 230, 55, 0.08, 0.75],
-  'Sniper':        [950,  0.42, 160, 28, 0.26, 1.00],
-  'Shotgun':       [820,  0.28, 145, 32, 0.20, 0.95],
-  'Pistol':        [1650, 0.11, 210, 50, 0.09, 0.78],
+  'Assault rifle': Array.of(1350, 0.15, 195, 40, 0.12, 0.90),
+  'SMG':           Array.of(1850, 0.09, 235, 55, 0.08, 0.80),
+  'Sniper':        Array.of(920,  0.48, 165, 26, 0.28, 1.00),
+  'Shotgun':       Array.of(780,  0.30, 145, 30, 0.22, 1.00),
+  'Pistol':        Array.of(1650, 0.12, 215, 48, 0.09, 0.82),
 };
 
 function getNoiseBuffer(ctx) {
   if (noiseBuf) return noiseBuf;
-  const len = ctx.sampleRate * 0.5;
+  const len = ctx.sampleRate * 0.6;
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = noiseBuf.getChannelData(0);
   for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -40,8 +40,8 @@ function playGunshot(ctx, spec) {
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(freq, t);
-  filter.frequency.exponentialRampToValueAtTime(280, t + nDur);
-  filter.Q.setValueAtTime(0.85, t);
+  filter.frequency.exponentialRampToValueAtTime(240, t + nDur);
+  filter.Q.setValueAtTime(0.8, t);
 
   const nGain = ctx.createGain();
   nGain.gain.setValueAtTime(master, t);
@@ -56,7 +56,7 @@ function playGunshot(ctx, spec) {
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(pStart, t);
   osc.frequency.exponentialRampToValueAtTime(pEnd, t + pDur);
-  pGain.gain.setValueAtTime(master * 0.9, t);
+  pGain.gain.setValueAtTime(master * 0.95, t);
   pGain.gain.exponentialRampToValueAtTime(0.001, t + pDur);
   osc.connect(pGain).connect(ctx.destination);
   osc.start(t);
