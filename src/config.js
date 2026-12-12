@@ -8,8 +8,8 @@ export const WEAPONS = [
 ];
 
 export const GRAPHICS = {
-  Low:    { ratio:0.8,  shadows:false, res:512,  dist:45,  detail:false },
-  Medium: { ratio:1.2,  shadows:true,  res:1024, dist:75,  detail:true },
-  High:   { ratio:1.75, shadows:true,  res:2048, dist:120, detail:true },
-  Ultra:  { ratio:2.0,  shadows:true,  res:4096, dist:160, detail:true },
+  Low:    { ratio:1.0,  shadows:false, res:512,  dist:50,  detail:false },
+  Medium: { ratio:1.5,  shadows:true,  res:1024, dist:85,  detail:true },
+  High:   { ratio:2.0,  shadows:true,  res:2048, dist:130, detail:true },
+  Ultra:  { ratio:3.0,  shadows:true,  res:4096, dist:180, detail:true },
 };
