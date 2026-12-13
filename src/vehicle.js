@@ -146,7 +146,7 @@ export function createVehicles(app, world) {
       [0.90, 0.15, 0.06], darkMat);
 
     // ==========================================
-    // RACING WHEELS AND ALLOY RIMS
+    // REALISTIC WHEELS AND ALLOY RIMS
     // ==========================================
 
     const wheels = [];
@@ -154,43 +154,72 @@ export function createVehicles(app, world) {
     for (const wx of [-1.02, 1.02]) {
       for (const wz of [1.30, -1.35]) {
 
-        const wheel = shape(root, 'cylinder',
-          [wx, 0.53, wz],
+        // Wheel pivot: axle rotation happens here
+        const wheelPivot = new pc.Entity();
+
+        wheelPivot.setLocalPosition(wx, 0.53, wz);
+        root.addChild(wheelPivot);
+
+        // Tire
+        const tire = shape(wheelPivot, 'cylinder',
+          [0, 0, 0],
           [0.94, 0.34, 0.94], tireMat);
 
-        wheel.setLocalEulerAngles(0, 0, 90);
+        // Keep cylinder axle aligned along X
+        tire.setLocalEulerAngles(0, 0, 90);
+
+        // Outer side of wheel
+        const side = wx > 0 ? 1 : -1;
 
         // Alloy rim
-        shape(wheel, 'cylinder',
-          [0, wx > 0 ? 0.18 : -0.18, 0],
+        const rim = shape(wheelPivot, 'cylinder',
+          [side * 0.18, 0, 0],
           [0.57, 0.035, 0.57], rimMat);
 
+        rim.setLocalEulerAngles(0, 0, 90);
+
         // Center hub
-        shape(wheel, 'cylinder',
-          [0, wx > 0 ? 0.205 : -0.205, 0],
+        const hub = shape(wheelPivot, 'cylinder',
+          [side * 0.205, 0, 0],
           [0.19, 0.045, 0.19], chromeMat);
 
-        // Five rim spokes
+        hub.setLocalEulerAngles(0, 0, 90);
+
+        // Five alloy spokes
         for (let i = 0; i < 5; i++) {
 
           const a = i * Math.PI * 2 / 5;
 
-          const spoke = shape(wheel, 'box',
+          const spoke = shape(wheelPivot, 'box',
             [
+              side * 0.225,
               Math.sin(a) * 0.19,
-              wx > 0 ? 0.22 : -0.22,
               Math.cos(a) * 0.19
             ],
-            [0.055, 0.025, 0.31], darkMat);
+            [0.035, 0.055, 0.31], chromeMat);
 
           spoke.setLocalEulerAngles(
-            0,
             a * 180 / Math.PI,
+            0,
             0
           );
         }
 
-        wheels.push(wheel);
+        // Wheel bolts
+        for (let i = 0; i < 5; i++) {
+
+          const a = i * Math.PI * 2 / 5;
+
+          shape(wheelPivot, 'sphere',
+            [
+              side * 0.235,
+              Math.sin(a) * 0.105,
+              Math.cos(a) * 0.105
+            ],
+            [0.035, 0.035, 0.035], darkMat);
+        }
+
+        wheels.push(wheelPivot);
       }
     }
 
@@ -698,17 +727,14 @@ export function createVehicles(app, world) {
           v.speed *= 0.35;
         }
 
-        // Wheel rotation animation
+        // Smooth realistic wheel rotation
         v.wheelRotation += v.speed * dt * 75;
 
-        for (let i = 0; i < v.mesh.wheels.length; i++) {
-
-          const wheel = v.mesh.wheels[i];
-
+        for (const wheel of v.mesh.wheels) {
           wheel.setLocalEulerAngles(
             v.wheelRotation,
             0,
-            90
+            0
           );
         }
 
