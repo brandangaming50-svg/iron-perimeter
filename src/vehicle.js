@@ -706,11 +706,11 @@ export function createVehicles(app, world) {
         const prevZ = v.pos.at(2);
 
         move(
-          v.pos,
-          Array.of(vx, 0, vz),
-          1.8,
-          world.boxes
-        );
+  v.pos,
+  Array.of(vx, 0, vz),
+  1.8,
+  world.boxes
+);
 
         // Collision response
         const movedDistance = Math.hypot(
