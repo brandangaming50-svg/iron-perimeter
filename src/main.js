@@ -14,7 +14,6 @@ import { sound } from './sound.js';
 import { setupNet } from './net.js';
 
 const $ = id => document.getElementById(id);
-
 const canvas = $('game');
 
 const app = new pc.Application(canvas, {
@@ -48,15 +47,9 @@ app.root.addChild(camera);
 
 const bbr = createBBRMode(app, camera);
 const input = createInput(canvas);
-
 const hooks = {};
 
-const weapons = createWeapons(
-  app,
-  camera,
-  world,
-  hooks
-);
+const weapons = createWeapons(app, camera, world, hooks);
 
 const player = {
   pos: [0, 0, 20],
@@ -68,7 +61,9 @@ const player = {
   hp: 100,
   paused: false,
   mode: 'free',
-  isBBR: false
+  isBBR: false,
+  online: false,
+  onlineMode: null
 };
 
 let playing = false;
@@ -117,7 +112,6 @@ function start() {
 
   $('pausebtn').hidden = false;
   $('pause').hidden = true;
-
   $('net').hidden = !player.online || player.isBBR;
 
   input.sens = +$('sens').value;
@@ -145,9 +139,7 @@ function start() {
     world.cpEntities.forEach((e, i) => {
       if (e.render) {
         e.render.material =
-          i === 0
-            ? world.cpActiveMat
-            : world.cpMat;
+          i === 0 ? world.cpActiveMat : world.cpMat;
       }
     });
 
@@ -205,28 +197,22 @@ app.on('update', dt => {
       player.vehicle?.speed || 0
     );
 
-    // BBR must update in both Solo and Online modes.
-    if (player.isBBR) {
+    // Online BBR is updated by net.js.
+    // Solo BBR is updated here only.
+    if (player.isBBR && !player.online) {
       bbr.update(dt, player);
-
-    } else if (player.mode !== 'racing') {
+    } else if (!player.isBBR && player.mode !== 'racing') {
       enemies.update(dt, player, playing);
     }
 
     if (!player.vehicle) {
-      const k =
-        0.18 *
-        input.sens *
-        (input.aim ? 0.5 : 1);
+      const k = 0.18 * input.sens * (input.aim ? 0.5 : 1);
 
       player.yaw -= input.lookX * k;
 
       player.pitch = Math.max(
         -85,
-        Math.min(
-          85,
-          player.pitch - input.lookY * k
-        )
+        Math.min(85, player.pitch - input.lookY * k)
       );
 
       input.lookX = 0;
@@ -246,16 +232,13 @@ app.on('update', dt => {
       const axes = input.axes();
       const x = axes[0];
       const y = axes[1];
-
       const r = player.yaw * Math.PI / 180;
 
       const speed = crouched
         ? 2.5
         : input.aim
           ? 3
-          : (
-              (input.sprint && y > 0) || y > 0.9
-            )
+          : ((input.sprint && y > 0) || y > 0.9)
             ? 7.5
             : 4.8;
 
@@ -267,18 +250,13 @@ app.on('update', dt => {
       }
 
       input.jump = false;
-
       player.vy -= 16 * dt;
 
       const dx =
-        (x * Math.cos(r) - y * Math.sin(r)) *
-        speed *
-        dt;
+        (x * Math.cos(r) - y * Math.sin(r)) * speed * dt;
 
       const dz =
-        (-x * Math.sin(r) - y * Math.cos(r)) *
-        speed *
-        dt;
+        (-x * Math.sin(r) - y * Math.cos(r)) * speed * dt;
 
       player.grounded = move(
         player.pos,
@@ -287,9 +265,7 @@ app.on('update', dt => {
         world.boxes
       );
 
-      if (player.grounded) {
-        player.vy = 0;
-      }
+      if (player.grounded) player.vy = 0;
 
       if (player.grounded && !wasGrounded) {
         sound.play('land');
@@ -297,16 +273,10 @@ app.on('update', dt => {
 
       sound.motion(
         dt,
-        player.grounded && (x || y)
-          ? speed
-          : 0
+        player.grounded && (x || y) ? speed : 0
       );
 
-      $('info').textContent = weapons.update(
-        dt,
-        input,
-        player
-      );
+      $('info').textContent = weapons.update(dt, input, player);
 
       camera.camera.fov = input.aim ? 40 : 72;
 
@@ -316,27 +286,20 @@ app.on('update', dt => {
         player.pos[2]
       );
 
-      camera.setEulerAngles(
-        player.pitch,
-        player.yaw,
-        0
-      );
+      camera.setEulerAngles(player.pitch, player.yaw, 0);
 
     } else {
       input.lookX = 0;
       input.lookY = 0;
       input.fire = false;
 
-      const kmh = Math.round(
-        Math.abs(player.vehicle.speed) * 3.6
-      );
+      const kmh = Math.round(Math.abs(player.vehicle.speed) * 3.6);
 
       if (player.isBBR) {
         $('info').textContent = '';
 
       } else if (player.mode === 'racing') {
         camera.camera.fov = 75;
-
         raceTime += dt;
 
         const cp = world.checkpoints[cpIndex];
@@ -349,8 +312,7 @@ app.on('update', dt => {
           ) < 16
         ) {
           if (world.cpEntities[cpIndex]?.render) {
-            world.cpEntities[cpIndex].render.material =
-              world.cpMat;
+            world.cpEntities[cpIndex].render.material = world.cpMat;
           }
 
           cpIndex++;
@@ -362,8 +324,7 @@ app.on('update', dt => {
           }
 
           if (world.cpEntities[cpIndex]?.render) {
-            world.cpEntities[cpIndex].render.material =
-              world.cpActiveMat;
+            world.cpEntities[cpIndex].render.material = world.cpActiveMat;
           }
         }
 
@@ -374,9 +335,7 @@ app.on('update', dt => {
 
       } else {
         camera.camera.fov = 75;
-
-        $('info').textContent =
-          'FPS DRIVING | ' + kmh + ' KM/H';
+        $('info').textContent = 'FPS DRIVING | ' + kmh + ' KM/H';
       }
     }
 
@@ -390,11 +349,7 @@ app.on('update', dt => {
         player.pos[2]
       );
 
-      camera.setEulerAngles(
-        player.pitch,
-        player.yaw,
-        0
-      );
+      camera.setEulerAngles(player.pitch, player.yaw, 0);
     }
   }
 });
