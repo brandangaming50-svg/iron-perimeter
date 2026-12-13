@@ -711,24 +711,23 @@ export function buildBase(app) {
     cpMat,
     cpActiveMat,
 
-    setMode(mode) {
-      const isRace = mode === 'racing';
-      const isBBR = mode === 'bbr';
+    
+setMode(mode) {
+  const isRace = mode === 'racing';
+  const isBBR = mode === 'bbr';
 
-      battleRoot.enabled = !isRace && !isBBR;
+  battleRoot.enabled = !isRace && !isBBR;
 
-      // BBR AND RACING BOTH USE THE ISLAND
-      raceRoot.enabled = isRace || isBBR;
+  // Island racing environment
+  raceRoot.enabled = isRace || isBBR;
 
-      ground.render.material =
-        (isRace || isBBR) ? sandMat : grassMat;
+  ground.render.material =
+    (isRace || isBBR) ? sandMat : grassMat;
 
-      worldState.boxes = isRace
-        ? RACE_BOXES
-        : isBBR
-          ? []
-          : BOXES;
-    },
+  // BBR must also use collision boxes.
+  worldState.boxes =
+    (isRace || isBBR) ? RACE_BOXES : BOXES;
+},
 
     setQuality(q) {
       Object.assign(sun.light, {
