@@ -6,173 +6,237 @@ import { mat, shape } from './world.js';
 export function createVehicles(app, world) {
 
   // ==========================================
-  // DETAILED BEACH BUGGY MODEL
+  // PROFESSIONAL SPORTS RACING CAR
   // ==========================================
 
   function buildDetailedBuggy(color) {
+
     const root = new pc.Entity();
 
     const bodyMat = mat(...color);
-    bodyMat.gloss = 0.88;
-    bodyMat.metalness = 0.45;
+    bodyMat.gloss = 0.92;
+    bodyMat.metalness = 0.65;
     bodyMat.useMetalness = true;
     bodyMat.update();
 
-    const darkMat = mat(0.11, 0.12, 0.14);
-    const chromeMat = mat(0.88, 0.90, 0.94);
-    chromeMat.metalness = 0.9;
-    chromeMat.gloss = 0.95;
+    const darkMat = mat(0.035, 0.045, 0.06);
+    const glassMat = mat(0.08, 0.16, 0.22);
+    const carbonMat = mat(0.025, 0.03, 0.035);
+
+    const chromeMat = mat(0.72, 0.76, 0.82);
+    chromeMat.metalness = 0.95;
+    chromeMat.gloss = 1;
     chromeMat.update();
 
-    const tailMat = mat(1.0, 0.15, 0.08, true);
-    const flameMat = mat(0.05, 0.85, 1.0, true);
-    const skinMat = mat(0.95, 0.74, 0.58);
-    const hairMat = mat(0.32, 0.16, 0.07);
-    const redMat = mat(0.9, 0.12, 0.1);
-    const whiteMat = mat(0.95, 0.95, 0.95);
+    const tireMat = mat(0.025, 0.025, 0.03);
+    const rimMat = mat(0.65, 0.68, 0.72);
+    const headMat = mat(1, 0.94, 0.72, true);
+    const tailMat = mat(1, 0.025, 0.015, true);
 
     // Main chassis
     shape(root, 'box',
-      Array.of(0, 0.52, 0.1),
-      Array.of(1.85, 0.36, 3.85), bodyMat);
+      [0, 0.58, 0],
+      [1.95, 0.38, 4.35], bodyMat);
 
+    // Front hood
     shape(root, 'box',
-      Array.of(0, 0.74, 1.15),
-      Array.of(1.35, 0.25, 1.45), bodyMat);
+      [0, 0.82, 1.18],
+      [1.72, 0.22, 1.65], bodyMat);
 
-    // Front bumper
+    // Rear engine cover
     shape(root, 'box',
-      Array.of(0, 0.45, 2.02),
-      Array.of(1.65, 0.22, 0.25), chromeMat);
+      [0, 0.83, -1.38],
+      [1.7, 0.28, 1.25], bodyMat);
 
-    // Rear engine
+    // Front nose
     shape(root, 'box',
-      Array.of(0, 0.92, -1.35),
-      Array.of(1.45, 0.48, 1.1), darkMat);
+      [0, 0.48, 2.08],
+      [1.65, 0.18, 0.48], bodyMat);
 
-    // Exhaust pipes
-    for (const x of [-0.36, 0.36]) {
-      const exhaust = shape(root, 'cylinder',
-        Array.of(x, 1.12, -1.85),
-        Array.of(0.24, 0.65, 0.24), chromeMat);
+    // Front splitter
+    shape(root, 'box',
+      [0, 0.32, 2.30],
+      [2.05, 0.08, 0.48], carbonMat);
 
-      exhaust.setLocalEulerAngles(75, 0, 0);
+    // Side skirts
+    for (const x of [-0.94, 0.94]) {
+      shape(root, 'box',
+        [x, 0.36, 0],
+        [0.12, 0.18, 3.1], carbonMat);
     }
 
-    // NOS flames
-    const flameL = shape(root, 'cone',
-      Array.of(-0.36, 0.92, -2.55),
-      Array.of(0.38, 1.25, 0.38), flameMat);
-
-    const flameR = shape(root, 'cone',
-      Array.of(0.36, 0.92, -2.55),
-      Array.of(0.38, 1.25, 0.38), flameMat);
-
-    flameL.setLocalEulerAngles(-95, 0, 0);
-    flameR.setLocalEulerAngles(-95, 0, 0);
-
-    flameL.enabled = false;
-    flameR.enabled = false;
-
-    // Roll cage
+    // Racing cabin
     shape(root, 'box',
-      Array.of(0, 1.42, -0.15),
-      Array.of(1.42, 0.07, 1.55), darkMat);
+      [0, 1.02, -0.12],
+      [1.42, 0.65, 1.62], bodyMat);
 
+    // Roof
+    shape(root, 'box',
+      [0, 1.42, -0.25],
+      [1.22, 0.12, 1.12], darkMat);
+
+    // Windshield
+    const windshield = shape(root, 'box',
+      [0, 1.18, 0.55],
+      [1.28, 0.46, 0.08], glassMat);
+
+    windshield.setLocalEulerAngles(-24, 0, 0);
+
+    // Rear glass
+    const rearGlass = shape(root, 'box',
+      [0, 1.18, -0.90],
+      [1.20, 0.42, 0.07], glassMat);
+
+    rearGlass.setLocalEulerAngles(24, 0, 0);
+
+    // Side windows
+    for (const x of [-0.73, 0.73]) {
+      shape(root, 'box',
+        [x, 1.19, -0.18],
+        [0.055, 0.40, 0.92], glassMat);
+    }
+
+    // Racing stripes
+    for (const x of [-0.28, 0.28]) {
+      shape(root, 'box',
+        [x, 1.015, 1.20],
+        [0.09, 0.018, 1.35], chromeMat);
+    }
+
+    // Headlights
+    for (const x of [-0.66, 0.66]) {
+      shape(root, 'box',
+        [x, 0.78, 2.02],
+        [0.43, 0.10, 0.13], headMat);
+    }
+
+    // Rear lights
     for (const x of [-0.68, 0.68]) {
-      for (const z of [0.55, -0.85]) {
-        shape(root, 'cylinder',
-          Array.of(x, 1.0, z),
-          Array.of(0.08, 0.85, 0.08), darkMat);
-      }
+      shape(root, 'box',
+        [x, 0.77, -2.18],
+        [0.48, 0.12, 0.08], tailMat);
     }
 
-    // Tail lights
+    // Rear diffuser
     shape(root, 'box',
-      Array.of(-0.66, 0.72, -1.96),
-      Array.of(0.38, 0.22, 0.08), tailMat);
+      [0, 0.32, -2.17],
+      [1.65, 0.16, 0.35], carbonMat);
 
+    // Rear spoiler
     shape(root, 'box',
-      Array.of(0.66, 0.72, -1.96),
-      Array.of(0.38, 0.22, 0.08), tailMat);
+      [0, 1.50, -1.72],
+      [2.15, 0.10, 0.42], carbonMat);
 
-    // Driver character
-    const driver = new pc.Entity();
-    driver.setLocalPosition(0, 0.72, -0.05);
-    root.addChild(driver);
+    for (const x of [-0.65, 0.65]) {
+      shape(root, 'box',
+        [x, 1.25, -1.65],
+        [0.10, 0.42, 0.12], chromeMat);
+    }
 
-    shape(driver, 'box',
-      Array.of(0, 0.32, 0),
-      Array.of(0.52, 0.56, 0.34), redMat);
+    // Side air vents
+    for (const x of [-0.98, 0.98]) {
+      shape(root, 'box',
+        [x, 0.78, -0.75],
+        [0.035, 0.20, 0.65], carbonMat);
+    }
 
-    shape(driver, 'sphere',
-      Array.of(0, 0.34, -0.18),
-      Array.of(0.24, 0.24, 0.05), whiteMat);
+    // Front grille
+    shape(root, 'box',
+      [0, 0.50, 2.28],
+      [0.90, 0.15, 0.06], darkMat);
 
-    shape(driver, 'box',
-      Array.of(-0.34, 0.38, 0.24),
-      Array.of(0.15, 0.15, 0.45), skinMat);
+    // ==========================================
+    // RACING WHEELS AND ALLOY RIMS
+    // ==========================================
 
-    shape(driver, 'box',
-      Array.of(0.34, 0.38, 0.24),
-      Array.of(0.15, 0.15, 0.45), skinMat);
+    const wheels = [];
 
-    shape(driver, 'sphere',
-      Array.of(0, 0.76, 0.02),
-      Array.of(0.46, 0.46, 0.46), skinMat);
+    for (const wx of [-1.02, 1.02]) {
+      for (const wz of [1.30, -1.35]) {
 
-    shape(driver, 'cylinder',
-      Array.of(0, 0.82, 0.02),
-      Array.of(0.49, 0.14, 0.49), redMat);
-
-    shape(driver, 'box',
-      Array.of(-0.12, 0.76, -0.26),
-      Array.of(0.08, 0.24, 0.04), redMat);
-
-    shape(driver, 'box',
-      Array.of(0.12, 0.76, -0.26),
-      Array.of(0.08, 0.24, 0.04), redMat);
-
-    shape(driver, 'sphere',
-      Array.of(0, 0.98, 0),
-      Array.of(0.54, 0.34, 0.54), hairMat);
-
-    shape(driver, 'cone',
-      Array.of(-0.14, 1.12, -0.08),
-      Array.of(0.22, 0.28, 0.22), hairMat);
-
-    shape(driver, 'cone',
-      Array.of(0.14, 1.12, -0.08),
-      Array.of(0.22, 0.28, 0.22), hairMat);
-
-    // Steering wheel
-    const steerPivot = new pc.Entity();
-    steerPivot.setLocalPosition(0, 1.02, 0.55);
-    steerPivot.setLocalEulerAngles(65, 0, 0);
-    root.addChild(steerPivot);
-
-    shape(steerPivot, 'cylinder',
-      Array.of(0, 0, 0),
-      Array.of(0.38, 0.06, 0.38), darkMat);
-
-    // Off-road wheels
-    const wheels = Array.of();
-
-    for (const wx of [-1.14, 1.14]) {
-      for (const wz of [1.36, -1.36]) {
         const wheel = shape(root, 'cylinder',
-          Array.of(wx, 0.54, wz),
-          Array.of(1.08, 0.52, 1.08), darkMat);
+          [wx, 0.53, wz],
+          [0.94, 0.34, 0.94], tireMat);
 
         wheel.setLocalEulerAngles(0, 0, 90);
 
+        // Alloy rim
         shape(wheel, 'cylinder',
-          Array.of(0, wx > 0 ? 0.27 : -0.27, 0),
-          Array.of(0.55, 0.04, 0.55), whiteMat);
+          [0, wx > 0 ? 0.18 : -0.18, 0],
+          [0.57, 0.035, 0.57], rimMat);
+
+        // Center hub
+        shape(wheel, 'cylinder',
+          [0, wx > 0 ? 0.205 : -0.205, 0],
+          [0.19, 0.045, 0.19], chromeMat);
+
+        // Five rim spokes
+        for (let i = 0; i < 5; i++) {
+
+          const a = i * Math.PI * 2 / 5;
+
+          const spoke = shape(wheel, 'box',
+            [
+              Math.sin(a) * 0.19,
+              wx > 0 ? 0.22 : -0.22,
+              Math.cos(a) * 0.19
+            ],
+            [0.055, 0.025, 0.31], darkMat);
+
+          spoke.setLocalEulerAngles(
+            0,
+            a * 180 / Math.PI,
+            0
+          );
+        }
 
         wheels.push(wheel);
       }
     }
+
+    // ==========================================
+    // STEERING WHEEL
+    // ==========================================
+
+    const steerPivot = new pc.Entity();
+
+    steerPivot.setLocalPosition(0, 1.05, 0.45);
+    steerPivot.setLocalEulerAngles(65, 0, 0);
+
+    root.addChild(steerPivot);
+
+    shape(steerPivot, 'cylinder',
+      [0, 0, 0],
+      [0.30, 0.055, 0.30], darkMat);
+
+    // ==========================================
+    // EXHAUST AND NITRO
+    // ==========================================
+
+    for (const x of [-0.38, 0.38]) {
+
+      const exhaust = shape(root, 'cylinder',
+        [x, 0.58, -2.25],
+        [0.20, 0.35, 0.20], chromeMat);
+
+      exhaust.setLocalEulerAngles(90, 0, 0);
+    }
+
+    const flameMat = mat(0.05, 0.75, 1, true);
+
+    const flameL = shape(root, 'cone',
+      [-0.38, 0.58, -2.60],
+      [0.22, 0.75, 0.22], flameMat);
+
+    const flameR = shape(root, 'cone',
+      [0.38, 0.58, -2.60],
+      [0.22, 0.75, 0.22], flameMat);
+
+    flameL.setLocalEulerAngles(-90, 0, 0);
+    flameR.setLocalEulerAngles(-90, 0, 0);
+
+    flameL.enabled = false;
+    flameR.enabled = false;
 
     app.root.addChild(root);
 
@@ -194,31 +258,32 @@ export function createVehicles(app, world) {
     {
       pos: Array.of(8, 0, 15),
       yaw: 0,
-      color: Array.of(0.22, 0.34, 0.2)
+      color: Array.of(0.95, 0.08, 0.08)
     },
     {
       pos: Array.of(-10, 0, -15),
       yaw: 180,
-      color: Array.of(0.85, 0.68, 0.15)
+      color: Array.of(0.05, 0.30, 0.95)
     },
     {
       pos: Array.of(95, 0, -90),
       yaw: 0,
-      color: Array.of(0.95, 0.16, 0.12)
+      color: Array.of(0.95, 0.72, 0.05)
     },
     {
       pos: Array.of(-65, 0, -55),
       yaw: 90,
-      color: Array.of(0.12, 0.45, 0.95)
+      color: Array.of(0.08, 0.82, 0.32)
     },
     {
       pos: Array.of(95, 0, -75),
       yaw: 0,
-      color: Array.of(0.18, 0.82, 0.25)
+      color: Array.of(0.55, 0.12, 0.95)
     }
   );
 
   const list = spawns.map(s => {
+
     const mesh = buildDetailedBuggy(s.color);
 
     mesh.root.setPosition(...s.pos);
@@ -254,7 +319,9 @@ export function createVehicles(app, world) {
   document.body.appendChild(carUI);
 
   const makeBtn = (text, styles) => {
+
     const b = document.createElement('button');
+
     b.textContent = text;
 
     Object.assign(b.style, {
@@ -272,6 +339,7 @@ export function createVehicles(app, world) {
     });
 
     carUI.appendChild(b);
+
     return b;
   };
 
@@ -337,9 +405,11 @@ export function createVehicles(app, world) {
   };
 
   const bindHold = (el, key) => {
+
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       e.stopPropagation();
+
       ctrl[key] = true;
       el.style.transform = 'scale(0.92)';
     });
@@ -374,6 +444,7 @@ export function createVehicles(app, world) {
   const hud = document.getElementById('hud');
 
   const setFootHUDVisible = visible => {
+
     if (hud) {
       for (const child of hud.children) {
         if (child.id !== 'info') {
@@ -384,6 +455,7 @@ export function createVehicles(app, world) {
   };
 
   const toggleGunMeshes = (camera, visible) => {
+
     if (!camera) return;
 
     for (const c of camera.children) {
@@ -403,6 +475,7 @@ export function createVehicles(app, world) {
     let minDist = 4.5;
 
     for (const v of list) {
+
       const d = Math.hypot(
         v.pos.at(0) - player.pos.at(0),
         v.pos.at(2) - player.pos.at(2)
@@ -416,21 +489,26 @@ export function createVehicles(app, world) {
 
     // Vehicle HUD
     if (player.vehicle) {
+
       btnEnterExit.style.display =
         player.mode === 'racing' ? 'none' : 'block';
 
       btnEnterExit.textContent = 'EXIT CAR';
 
       carUI.style.display = 'block';
+
       setFootHUDVisible(false);
       toggleGunMeshes(camera, false);
 
     } else {
+
       carUI.style.display = 'none';
+
       setFootHUDVisible(true);
       toggleGunMeshes(camera, true);
 
-      btnEnterExit.style.display = nearest ? 'block' : 'none';
+      btnEnterExit.style.display =
+        nearest ? 'block' : 'none';
 
       if (nearest) {
         btnEnterExit.textContent = 'DRIVE';
@@ -438,12 +516,14 @@ export function createVehicles(app, world) {
     }
 
     // Enter / Exit vehicle
-    if ((input.drive || btnPressed) && player.mode !== 'racing') {
+    if ((input.drive || btnPressed) &&
+        player.mode !== 'racing') {
 
       input.drive = false;
       btnPressed = false;
 
       if (player.vehicle) {
+
         const v = player.vehicle;
         const rad = v.yaw * Math.PI / 180;
 
@@ -455,10 +535,12 @@ export function createVehicles(app, world) {
         );
 
         player.yaw = v.yaw;
+
         v.driver = null;
         player.vehicle = null;
 
       } else if (nearest && !nearest.driver) {
+
         player.vehicle = nearest;
         nearest.driver = player;
         player.yaw = nearest.yaw;
@@ -471,6 +553,7 @@ export function createVehicles(app, world) {
       if (v.driver === player) {
 
         const axes = input.axes();
+
         const ax = axes.at(0);
         const ay = axes.at(1);
 
@@ -503,11 +586,14 @@ export function createVehicles(app, world) {
         if (gasInput) {
 
           if (v.speed < -0.5) {
+
             v.speed = Math.min(
               0,
               v.speed + brakePower * dt
             );
+
           } else {
+
             v.speed = Math.min(
               maxSpeed,
               v.speed + acceleration * dt
@@ -517,11 +603,14 @@ export function createVehicles(app, world) {
         } else if (brakeInput) {
 
           if (v.speed > 0.5) {
+
             v.speed = Math.max(
               0,
               v.speed - brakePower * dt
             );
+
           } else {
+
             v.speed = Math.max(
               -reverseSpeed,
               v.speed - acceleration * 0.7 * dt
@@ -531,11 +620,14 @@ export function createVehicles(app, world) {
         } else {
 
           if (v.speed > 0) {
+
             v.speed = Math.max(
               0,
               v.speed - friction * dt
             );
+
           } else {
+
             v.speed = Math.min(
               0,
               v.speed + friction * dt
@@ -560,11 +652,13 @@ export function createVehicles(app, world) {
         );
 
         // Drift-style turning
-        const handbrake = brakeInput && Math.abs(v.speed) > 8;
+        const handbrake =
+          brakeInput && Math.abs(v.speed) > 8;
 
         const turnRate = handbrake ? 145 : 105;
 
         if (Math.abs(v.speed) > 0.4) {
+
           v.yaw -=
             steerInput *
             turnRate *
@@ -608,6 +702,7 @@ export function createVehicles(app, world) {
         v.wheelRotation += v.speed * dt * 75;
 
         for (let i = 0; i < v.mesh.wheels.length; i++) {
+
           const wheel = v.mesh.wheels[i];
 
           wheel.setLocalEulerAngles(
@@ -617,7 +712,7 @@ export function createVehicles(app, world) {
           );
         }
 
-        // NOS effect
+        // Nitro effect
         v.mesh.flameL.enabled = !!v.nos;
         v.mesh.flameR.enabled = !!v.nos;
 
@@ -648,7 +743,6 @@ export function createVehicles(app, world) {
 
         } else {
 
-          // Driving camera
           camera.setPosition(
             v.pos.at(0) +
               Math.sin(rad) * 0.28 +
