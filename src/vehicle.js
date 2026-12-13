@@ -709,7 +709,9 @@ export function createVehicles(app, world) {
   v.pos,
   Array.of(vx, 0, vz),
   1.8,
-  world.boxes
+  world.boxes,
+  1.25,
+  2.1
 );
 
         // Collision response
