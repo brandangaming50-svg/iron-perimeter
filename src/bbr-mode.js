@@ -16,7 +16,7 @@ export function createBBRMode(app, camera) {
 
   const lan = createLocalLAN();
 
-  // Match the racing island built in world.js and map.js.
+  // Racing route: clockwise around the island.
   const trackPts = [
     [144, 80],
     [144, 144],
@@ -28,6 +28,12 @@ export function createBBRMode(app, camera) {
     [144, -144],
     [144, 0]
   ];
+
+  // Correct starting position:
+  // Start just before the eastern start/finish line.
+  const START_X = 144;
+  const START_Z = -18;
+  const START_YAW = 0;
 
   const coins = [];
   const orbs = [];
@@ -47,7 +53,7 @@ export function createBBRMode(app, camera) {
     return shape(parent, type, pos, size, material);
   }
 
-  // Coins and nitro pickups
+  // Coins and nitro pickups.
   for (let i = 0; i < trackPts.length; i++) {
     const pt = trackPts[i];
     const next = trackPts[(i + 1) % trackPts.length];
@@ -94,6 +100,7 @@ export function createBBRMode(app, camera) {
     const bodyMat = mat(
       ...carColors[idx % carColors.length]
     );
+
     bodyMat.gloss = 0.85;
     bodyMat.update();
 
@@ -114,6 +121,7 @@ export function createBBRMode(app, camera) {
           darkMat,
           car
         );
+
         wheel.setLocalEulerAngles(0, 0, 90);
       }
     }
@@ -122,15 +130,15 @@ export function createBBRMode(app, camera) {
 
     const entry = {
       e: car,
-      pos: [95, 0, -90],
-      yaw: 0
+      pos: [START_X, 0, START_Z],
+      yaw: START_YAW
     };
 
     netCars.set(id, entry);
     return entry;
   }
 
-  // Racing HUD
+  // Racing HUD.
   const ui = document.createElement('div');
 
   Object.assign(ui.style, {
@@ -240,7 +248,7 @@ export function createBBRMode(app, camera) {
 
   ui.appendChild(nosBtn);
 
-  // Mini map
+  // Mini map.
   const mini = document.createElement('canvas');
   mini.width = 150;
   mini.height = 150;
@@ -320,13 +328,14 @@ export function createBBRMode(app, camera) {
   nosBtn.addEventListener('pointerdown', e => {
     e.stopPropagation();
 
-    if (nosCharge >= 35 && nosActive <= 0) {
+    if (nosCharge >= 35 && nosActive <= 0 && !finished) {
       nosActive = 2.0;
       nosCharge = Math.max(0, nosCharge - 50);
       showBanner('⚡ NITRO ACTIVATED!');
     }
   });
 
+  // Reset race.
   function reset(player, vehicles, slotIndex = 0) {
     lastPlayer = player;
     lastVehicles = vehicles;
@@ -341,6 +350,7 @@ export function createBBRMode(app, camera) {
 
     pupBanner.style.opacity = '0';
     camera.camera.rect = new pc.Vec4(0, 0, 1, 1);
+    camera.camera.fov = 75;
 
     const buggy = vehicles.list.at(2) || vehicles.list.at(0);
 
@@ -350,14 +360,18 @@ export function createBBRMode(app, camera) {
 
     const bIdx = Math.max(
       0,
-      Math.min(BUGGIES.length - 1,
-        Number(localStorage.getItem('bbr_buggy') || 0))
+      Math.min(
+        BUGGIES.length - 1,
+        Number(localStorage.getItem('bbr_buggy') || 0)
+      )
     );
 
     const mIdx = Math.max(
       0,
-      Math.min(MAPS.length - 1,
-        Number(localStorage.getItem('bbr_map') || 0))
+      Math.min(
+        MAPS.length - 1,
+        Number(localStorage.getItem('bbr_map') || 0)
+      )
     );
 
     applyBuggyStyle(
@@ -368,16 +382,23 @@ export function createBBRMode(app, camera) {
 
     applyMapTheme(MAPS[mIdx] || MAPS[0]);
 
-    const sx = 95 + (slotIndex % 2 === 0 ? -4 : 4);
-    const sz = -90 - Math.floor(slotIndex / 2) * 7;
+    // Keep two local racers side by side before the start line.
+    const laneOffset = slotIndex % 2 === 0 ? -4 : 4;
+    const sx = START_X + laneOffset;
+    const sz = START_Z - Math.floor(slotIndex / 2) * 5;
 
     buggy.pos.splice(0, 3, sx, 0, sz);
-    buggy.yaw = 0;
+    buggy.yaw = START_YAW;
     buggy.speed = 0;
     buggy.nos = false;
+    buggy.steerAngle = 0;
+
+    buggy.entity.setPosition(sx, 0, sz);
+    buggy.entity.setEulerAngles(0, START_YAW, 0);
 
     player.pos.splice(0, 3, sx, 0, sz);
     player.vehicle = buggy;
+    player.yaw = START_YAW;
     buggy.driver = player;
 
     for (const c of coins) {
@@ -417,6 +438,18 @@ export function createBBRMode(app, camera) {
     mctx.closePath();
     mctx.stroke();
 
+    // Start/finish marker.
+    mctx.fillStyle = '#ffeb3b';
+    mctx.beginPath();
+    mctx.arc(
+      center + START_X * scale,
+      center,
+      5,
+      0,
+      Math.PI * 2
+    );
+    mctx.fill();
+
     for (const rc of netCars.values()) {
       mctx.fillStyle = '#00e5ff';
       mctx.beginPath();
@@ -447,24 +480,27 @@ export function createBBRMode(app, camera) {
 
     dt = Math.min(dt, 0.05);
 
-    if (!finished) raceTimer += dt;
+    if (!finished) {
+      raceTimer += dt;
+    }
 
     const v = player.vehicle;
 
     v.nos = nosActive > 0;
 
-    if (nosActive > 0) {
+    if (nosActive > 0 && !finished) {
       nosActive -= dt;
       v.speed = Math.max(v.speed, 46);
       camera.camera.fov = 86;
     } else {
+      nosActive = 0;
       nosCharge = Math.min(100, nosCharge + dt * 8);
       camera.camera.fov = 75;
     }
 
     nosBtn.style.opacity = nosCharge >= 35 ? '1' : '0.45';
 
-    // Coin collection
+    // Coin collection.
     for (const c of coins) {
       c.e.rotate(0, 180 * dt, 0);
 
@@ -488,7 +524,7 @@ export function createBBRMode(app, camera) {
       }
     }
 
-    // Nitro orb collection
+    // Nitro orb collection.
     for (const o of orbs) {
       o.e.rotate(0, 120 * dt, 0);
 
@@ -511,33 +547,39 @@ export function createBBRMode(app, camera) {
       }
     }
 
-    // Checkpoint and lap system
-    const targetPt = trackPts[pWp];
+    // Ordered checkpoint and lap system.
+    // Only the current target checkpoint can advance progress.
+    if (!finished) {
+      const targetPt = trackPts[pWp];
 
-    if (
-      Math.hypot(
-        v.pos[0] - targetPt[0],
-        v.pos[2] - targetPt[1]
-      ) < 24
-    ) {
-      pWp++;
+      if (
+        targetPt &&
+        Math.hypot(
+          v.pos[0] - targetPt[0],
+          v.pos[2] - targetPt[1]
+        ) < 24
+      ) {
+        pWp++;
 
-      if (pWp >= trackPts.length) {
-        pWp = 0;
-        pLap++;
+        if (pWp >= trackPts.length) {
+          pWp = 0;
+          pLap++;
 
-        if (pLap > 2 && !finished) {
-          finished = true;
+          if (pLap > 2) {
+            finished = true;
+            nosActive = 0;
+            v.nos = false;
 
-          showBanner(
-            `🏆 RACE FINISHED!<br>
-            <span style="font-size:18px">
-            Time: ${raceTimer.toFixed(1)}s
-            </span>`,
-            true
-          );
-        } else if (!finished) {
-          showBanner(`🏁 LAP ${pLap}/2!`);
+            showBanner(
+              `🏆 RACE FINISHED!<br>
+              <span style="font-size:18px">
+              Time: ${raceTimer.toFixed(1)}s
+              </span>`,
+              true
+            );
+          } else {
+            showBanner(`🏁 LAP ${pLap}/2!`);
+          }
         }
       }
     }
@@ -558,17 +600,19 @@ export function createBBRMode(app, camera) {
         ? '🌐 ONLINE'
         : '🏝️ SOLO';
 
-    // Remote racers
+    // Remote racers.
     const activeIds = new Set();
 
     allPeers.forEach((rp, idx) => {
+      if (!rp || !rp.id || !rp.p) return;
+
       activeIds.add(rp.id);
 
       const rc = getNetCar(rp.id, idx);
 
       rc.e.enabled = true;
       rc.pos.splice(0, 3, rp.p[0], 0, rp.p[2]);
-      rc.yaw = rp.yaw;
+      rc.yaw = rp.yaw || 0;
 
       rc.e.setPosition(rc.pos[0], 0, rc.pos[2]);
       rc.e.setEulerAngles(0, rc.yaw, 0);
