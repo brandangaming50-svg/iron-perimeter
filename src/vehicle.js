@@ -705,13 +705,28 @@ export function createVehicles(app, world) {
         const prevX = v.pos.at(0);
         const prevZ = v.pos.at(2);
 
-        move(
+        // Rotation-aware vehicle collision size
+const width = 1.25;
+const length = 2.1;
+
+const angle = v.yaw * Math.PI / 180;
+
+const halfX =
+  Math.abs(Math.cos(angle)) * width +
+  Math.abs(Math.sin(angle)) * length;
+
+const halfZ =
+  Math.abs(Math.sin(angle)) * width +
+  Math.abs(Math.cos(angle)) * length;
+
+// Move vehicle with rotated collision bounds
+move(
   v.pos,
   Array.of(vx, 0, vz),
   1.8,
   world.boxes,
-  1.25,
-  2.1
+  halfX,
+  halfZ
 );
 
         // Collision response
